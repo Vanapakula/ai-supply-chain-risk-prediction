@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import func, select
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -15,7 +14,7 @@ from app.seed.loader import event_row
 from app.services import audit
 from app.services.signals.base import SignalProvider, SignalProviderError
 from app.services.signals.fixture import FixtureSignalProvider
-from app.services.signals.openmeteo import OpenMeteoSignalProvider, utcnow
+from app.services.signals.openmeteo import OpenMeteoSignalProvider
 
 
 @dataclass
@@ -83,17 +82,20 @@ def refresh(
             events = FixtureSignalProvider().fetch_events(as_of)
         except SignalProviderError:
             events = []  # keep last good events in the DB
-    now = utcnow()
+    now = audit.now_utc()
     STATE.last_refresh_at = now
     upserted = 0
     for ev in events:
         row = event_row(ev, now)
-        stmt = sqlite_insert(ExternalEvent).values(**row)
-        stmt = stmt.on_conflict_do_update(
-            index_elements=["id"], set_={k: v for k, v in row.items() if k != "id"}
-        )
-        session.execute(stmt)
+        existing = session.get(ExternalEvent, ev.id)
+        if existing is None:
+            session.add(ExternalEvent(**row))
+        else:
+            for key, value in row.items():
+                if key != "id":
+                    setattr(existing, key, value)
         upserted += 1
+    session.flush()
     audit.record(
         session,
         actor=actor,

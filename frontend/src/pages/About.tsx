@@ -1,14 +1,81 @@
 import { Section } from '../components/common'
-import { RouteAnnouncer } from '../components/RouteAnnouncer'
-import { useApp } from '../context'
+import { PageTitle, RouteAnnouncer } from '../components/RouteAnnouncer'
+import { useApp, useProvenance } from '../context'
+import { dateOnly, dateTime, titleCase } from '../format'
+
+function DataProvenance() {
+  const { meta } = useApp()
+  const { dataset, isSynthetic, phrase } = useProvenance()
+  if (!meta) return <p className="muted">Loading data provenance…</p>
+  return (
+    <>
+      {dataset ? (
+        <dl className="facts" aria-label="Active dataset">
+          <div>
+            <dt>Active dataset</dt>
+            <dd>{dataset.name}</dd>
+          </div>
+          <div>
+            <dt>Source / attribution</dt>
+            <dd>{dataset.source_label}</dd>
+          </div>
+          <div>
+            <dt>Licence</dt>
+            <dd>{dataset.license}</dd>
+          </div>
+          <div>
+            <dt>Synthetic</dt>
+            <dd>{dataset.is_synthetic ? 'Yes — generated, fictional records' : 'No — public dataset'}</dd>
+          </div>
+          <div>
+            <dt>Data as of</dt>
+            <dd>{dateOnly(dataset.as_of_date)}</dd>
+          </div>
+          <div>
+            <dt>Loaded</dt>
+            <dd>{dateTime(dataset.loaded_at)}</dd>
+          </div>
+          {Object.entries(dataset.counts).map(([k, v]) => (
+            <div key={k}>
+              <dt>{titleCase(k)}</dt>
+              <dd>{v.toLocaleString('en-US')}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p>No dataset provenance is recorded; the app is running on the built-in synthetic seed.</p>
+      )}
+      <ul>
+        {isSynthetic ? (
+          <li>
+            All suppliers, shipments and sensor readings are <strong>synthetic</strong>, generated deterministically by
+            the demo generator. Company names are fictional.
+          </li>
+        ) : (
+          <li>
+            Suppliers and shipments come from the <strong>{phrase}</strong>. Results describe that historical data
+            only; credit and licence terms are those of the source above.
+          </li>
+        )}
+        <li>
+          External events come from {isSynthetic ? 'a synthetic fixture file' : 'the dataset where provided, otherwise a synthetic fixture file'}{' '}
+          by default; an optional live weather adapter can be enabled and falls back to fixtures if it fails.
+        </li>
+        <li>CSV uploads must be confirmed as synthetic or non-confidential. No personal data is used.</li>
+        <li>All "today" calculations use a fixed as-of date ({dateOnly(meta.as_of_date)}) so the demo is reproducible.</li>
+      </ul>
+    </>
+  )
+}
 
 export function About() {
   const { meta } = useApp()
+  const { phrase } = useProvenance()
   const cut = meta?.band_cutoffs ?? [45, 60, 75]
   return (
     <div className="page">
       <RouteAnnouncer title="About and limitations" />
-      <h1>About this demo</h1>
+      <PageTitle>About this demo</PageTitle>
       <p className="lede">
         AI Supply Chain Risk Prediction is a CS 687 capstone demonstration of human-in-the-loop decision support for
         early detection of supplier and logistics disruption.
@@ -22,12 +89,7 @@ export function About() {
         </p>
       </Section>
       <Section title="Data provenance">
-        <ul>
-          <li>All suppliers, shipments and sensor readings are <strong>synthetic</strong>, generated deterministically (seed 42) by the demo generator. Company names are fictional.</li>
-          <li>External events come from a <strong>synthetic fixture file</strong> by default; an optional live weather adapter can be enabled and falls back to fixtures if it fails.</li>
-          <li>CSV uploads must be confirmed as synthetic or non-confidential. No personal data is used.</li>
-          <li>All "today" calculations use a fixed as-of date ({meta?.as_of_date ?? '2026-09-30'}) so the demo is reproducible.</li>
-        </ul>
+        <DataProvenance />
       </Section>
       <Section title="How to read the numbers">
         <ul>
@@ -40,7 +102,8 @@ export function About() {
             anomalies, external events, upstream network). <strong>It is not a probability.</strong> Bands: low &lt; {cut[0]} ≤
             medium &lt; {cut[1]} ≤ high &lt; {cut[2]} ≤ critical.
           </li>
-          <li>Factor contributions are approximate (occlusion) and ignore interactions between features.</li>
+          <li>The anomaly, external-event and network signals are heuristic scores from 0 to 1, not probabilities.</li>
+          <li>Factor contributions are approximate (occlusion), in percentage points of delay probability, and ignore interactions between features.</li>
           <li>The network score is a graph propagation heuristic, <strong>not a graph neural network</strong>.</li>
         </ul>
       </Section>
@@ -69,7 +132,7 @@ export function About() {
       </Section>
       <Section title="Limitations">
         <ul>
-          <li>Model metrics are measured on synthetic data and say nothing about real-world accuracy, savings or warning lead time.</li>
+          <li>Model metrics are measured on the {phrase} and say nothing about real-world accuracy, savings or warning lead time.</li>
           <li>Results from the reviewed literature (e.g. high accuracies reported in published studies) are not this project's results.</li>
           <li>No drift monitoring; LSTM/Transformer forecasters, NLP of news or social media, and a trained GNN are future work.</li>
           <li>The persona switcher is a demo identity, not authentication. This is not a production system.</li>

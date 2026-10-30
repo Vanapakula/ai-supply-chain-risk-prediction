@@ -1,0 +1,39 @@
+id,name,tier,country,region,category,criticality,baseline_lead_time_days
+APPAREL-AFRICA,Apparel fulfilment — Africa (DataCo lane),1,various,AFRICA,apparel,medium,4
+APPAREL-EUROPE,Apparel fulfilment — Europe (DataCo lane),1,various,EUROPE,apparel,medium,4
+APPAREL-LATAM,Apparel fulfilment — Latam (DataCo lane),1,various,LATAM,apparel,medium,4
+APPAREL-PAC-ASIA,Apparel fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,apparel,medium,4
+APPAREL-USCA,Apparel fulfilment — Usca (DataCo lane),1,various,USCA,apparel,medium,4
+BOOK-SHOP-EUROPE,Book Shop fulfilment — Europe (DataCo lane),1,various,EUROPE,book_shop,medium,4
+BOOK-SHOP-PAC-ASIA,Book Shop fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,book_shop,medium,4
+DISCS-SHOP-EUROPE,Discs Shop fulfilment — Europe (DataCo lane),1,various,EUROPE,discs_shop,medium,4
+DISCS-SHOP-PAC-ASIA,Discs Shop fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,discs_shop,medium,4
+FAN-SHOP-AFRICA,Fan Shop fulfilment — Africa (DataCo lane),1,various,AFRICA,fan_shop,medium,4
+FAN-SHOP-EUROPE,Fan Shop fulfilment — Europe (DataCo lane),1,various,EUROPE,fan_shop,medium,4
+FAN-SHOP-LATAM,Fan Shop fulfilment — Latam (DataCo lane),1,various,LATAM,fan_shop,medium,4
+FAN-SHOP-PAC-ASIA,Fan Shop fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,fan_shop,medium,4
+FAN-SHOP-USCA,Fan Shop fulfilment — Usca (DataCo lane),1,various,USCA,fan_shop,medium,4
+FITNESS-AFRICA,Fitness fulfilment — Africa (DataCo lane),1,various,AFRICA,fitness,medium,4
+FITNESS-EUROPE,Fitness fulfilment — Europe (DataCo lane),1,various,EUROPE,fitness,medium,4
+FITNESS-LATAM,Fitness fulfilment — Latam (DataCo lane),1,various,LATAM,fitness,medium,4
+FITNESS-PAC-ASIA,Fitness fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,fitness,medium,4
+FITNESS-USCA,Fitness fulfilment — Usca (DataCo lane),1,various,USCA,fitness,medium,4
+FOOTWEAR-AFRICA,Footwear fulfilment — Africa (DataCo lane),1,various,AFRICA,footwear,medium,4
+FOOTWEAR-EUROPE,Footwear fulfilment — Europe (DataCo lane),1,various,EUROPE,footwear,medium,4
+FOOTWEAR-LATAM,Footwear fulfilment — Latam (DataCo lane),1,various,LATAM,footwear,medium,4
+FOOTWEAR-PAC-ASIA,Footwear fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,footwear,medium,4
+FOOTWEAR-USCA,Footwear fulfilment — Usca (DataCo lane),1,various,USCA,footwear,medium,4
+GOLF-AFRICA,Golf fulfilment — Africa (DataCo lane),1,various,AFRICA,golf,medium,4
+GOLF-EUROPE,Golf fulfilment — Europe (DataCo lane),1,various,EUROPE,golf,medium,4
+GOLF-LATAM,Golf fulfilment — Latam (DataCo lane),1,various,LATAM,golf,medium,4
+GOLF-PAC-ASIA,Golf fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,golf,medium,4
+GOLF-USCA,Golf fulfilment — Usca (DataCo lane),1,various,USCA,golf,medium,4
+HEALTH-AND-BEAUTY-PAC-ASIA,Health and Beauty fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,health_and_beauty,medium,4
+OUTDOORS-AFRICA,Outdoors fulfilment — Africa (DataCo lane),1,various,AFRICA,outdoors,medium,4
+OUTDOORS-EUROPE,Outdoors fulfilment — Europe (DataCo lane),1,various,EUROPE,outdoors,medium,4
+OUTDOORS-LATAM,Outdoors fulfilment — Latam (DataCo lane),1,various,LATAM,outdoors,medium,4
+OUTDOORS-PAC-ASIA,Outdoors fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,outdoors,medium,4
+OUTDOORS-USCA,Outdoors fulfilment — Usca (DataCo lane),1,various,USCA,outdoors,medium,4
+PET-SHOP-PAC-ASIA,Pet Shop fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,pet_shop,medium,4
+TECHNOLOGY-EUROPE,Technology fulfilment — Europe (DataCo lane),1,various,EUROPE,technology,medium,4
+TECHNOLOGY-PAC-ASIA,Technology fulfilment — Pac Asia (DataCo lane),1,various,PAC-ASIA,technology,medium,4

@@ -685,6 +685,82 @@
         "title": "Body_importShipments",
         "type": "object"
       },
+      "Calibration": {
+        "properties": {
+          "after": {
+            "items": {
+              "$ref": "#/components/schemas/CalibrationBin"
+            },
+            "title": "After",
+            "type": "array"
+          },
+          "before": {
+            "items": {
+              "$ref": "#/components/schemas/CalibrationBin"
+            },
+            "title": "Before",
+            "type": "array"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "before",
+          "after"
+        ],
+        "title": "Calibration",
+        "type": "object"
+      },
+      "CalibrationBin": {
+        "properties": {
+          "bin_high": {
+            "title": "Bin High",
+            "type": "number"
+          },
+          "bin_low": {
+            "title": "Bin Low",
+            "type": "number"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "mean_predicted": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Predicted"
+          },
+          "observed_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Rate"
+          }
+        },
+        "required": [
+          "bin_low",
+          "bin_high",
+          "count",
+          "mean_predicted",
+          "observed_rate"
+        ],
+        "title": "CalibrationBin",
+        "type": "object"
+      },
       "Components": {
         "properties": {
           "anomaly": {
@@ -711,6 +787,34 @@
           "network"
         ],
         "title": "Components",
+        "type": "object"
+      },
+      "ConfusionMatrix": {
+        "properties": {
+          "fn": {
+            "title": "Fn",
+            "type": "integer"
+          },
+          "fp": {
+            "title": "Fp",
+            "type": "integer"
+          },
+          "tn": {
+            "title": "Tn",
+            "type": "integer"
+          },
+          "tp": {
+            "title": "Tp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tn",
+          "fp",
+          "fn",
+          "tp"
+        ],
+        "title": "ConfusionMatrix",
         "type": "object"
       },
       "DashboardSummary": {
@@ -791,6 +895,66 @@
           "model"
         ],
         "title": "DashboardSummary",
+        "type": "object"
+      },
+      "DatasetInfoOut": {
+        "properties": {
+          "as_of_date": {
+            "format": "date",
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "delay_threshold_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delay Threshold Days"
+          },
+          "is_synthetic": {
+            "title": "Is Synthetic",
+            "type": "boolean"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "loaded_at": {
+            "format": "date-time",
+            "title": "Loaded At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "source_label",
+          "license",
+          "is_synthetic",
+          "as_of_date",
+          "delay_threshold_days",
+          "loaded_at",
+          "counts"
+        ],
+        "title": "DatasetInfoOut",
         "type": "object"
       },
       "ErrorItem": {
@@ -1085,17 +1249,61 @@
         "title": "ForecastPoint",
         "type": "object"
       },
-      "HTTPValidationError": {
+      "ForecastSummary": {
         "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "title": "Detail",
-            "type": "array"
+          "baseline": {
+            "title": "Baseline",
+            "type": "string"
+          },
+          "holdout_weeks": {
+            "title": "Holdout Weeks",
+            "type": "integer"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "naive_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Naive Mae"
+          },
+          "ses_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ses Mae"
+          },
+          "suppliers_evaluated": {
+            "title": "Suppliers Evaluated",
+            "type": "integer"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
           }
         },
-        "title": "HTTPValidationError",
+        "required": [
+          "method",
+          "baseline",
+          "target",
+          "holdout_weeks",
+          "suppliers_evaluated",
+          "ses_mae",
+          "naive_mae"
+        ],
+        "title": "ForecastSummary",
         "type": "object"
       },
       "Health": {
@@ -1182,6 +1390,34 @@
         "title": "ImportResult",
         "type": "object"
       },
+      "ImportanceRow": {
+        "properties": {
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "importance": {
+            "title": "Importance",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "std": {
+            "title": "Std",
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature",
+          "label",
+          "importance",
+          "std"
+        ],
+        "title": "ImportanceRow",
+        "type": "object"
+      },
       "Meta": {
         "properties": {
           "app_name": {
@@ -1201,9 +1437,22 @@
             "type": "array"
           },
           "data_mode": {
-            "const": "synthetic",
+            "enum": [
+              "synthetic",
+              "dataset_pack"
+            ],
             "title": "Data Mode",
             "type": "string"
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatasetInfoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "delay_threshold_days": {
             "title": "Delay Threshold Days",
@@ -1245,6 +1494,7 @@
           "app_name",
           "as_of_date",
           "data_mode",
+          "dataset",
           "disclaimer",
           "model",
           "signals",
@@ -1256,14 +1506,111 @@
         "title": "Meta",
         "type": "object"
       },
-      "ModelReport": {
-        "additionalProperties": true,
-        "description": "Evaluation report produced by training (TSD §10.4). Passed through as stored.",
+      "ModelMetrics": {
         "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "number"
+          },
+          "base_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Model"
+          },
+          "brier": {
+            "title": "Brier",
+            "type": "number"
+          },
+          "confusion_matrix": {
+            "$ref": "#/components/schemas/ConfusionMatrix"
+          },
+          "f1": {
+            "title": "F1",
+            "type": "number"
+          },
+          "pr_auc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Auc"
+          },
+          "precision": {
+            "title": "Precision",
+            "type": "number"
+          },
+          "recall": {
+            "title": "Recall",
+            "type": "number"
+          },
+          "roc_auc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roc Auc"
+          },
+          "role": {
+            "enum": [
+              "baseline",
+              "candidate",
+              "champion"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "val_pr_auc": {
+            "title": "Val Pr Auc",
+            "type": "number"
+          }
+        },
+        "required": [
+          "role",
+          "pr_auc",
+          "roc_auc",
+          "brier",
+          "precision",
+          "recall",
+          "f1",
+          "accuracy",
+          "threshold",
+          "confusion_matrix",
+          "val_pr_auc"
+        ],
+        "title": "ModelMetrics",
+        "type": "object"
+      },
+      "ModelReport": {
+        "description": "Evaluation report produced by training (TSD §10.4), read from the artifact file.",
+        "properties": {
+          "as_of_date": {
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "base_rate_test": {
+            "title": "Base Rate Test",
+            "type": "number"
+          },
           "calibration": {
-            "additionalProperties": true,
-            "title": "Calibration",
-            "type": "object"
+            "$ref": "#/components/schemas/Calibration"
           },
           "champion": {
             "title": "Champion",
@@ -1271,6 +1618,10 @@
           },
           "data_label": {
             "title": "Data Label",
+            "type": "string"
+          },
+          "dataset_sha256": {
+            "title": "Dataset Sha256",
             "type": "string"
           },
           "features": {
@@ -1281,17 +1632,29 @@
             "type": "array"
           },
           "forecast": {
-            "additionalProperties": true,
-            "title": "Forecast",
-            "type": "object"
+            "$ref": "#/components/schemas/ForecastSummary"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "string"
           },
           "global_importance": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/ImportanceRow"
             },
             "title": "Global Importance",
             "type": "array"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "string"
+          },
+          "library_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Library Versions",
+            "type": "object"
           },
           "limitations": {
             "items": {
@@ -1305,14 +1668,26 @@
             "type": "string"
           },
           "models": {
-            "additionalProperties": true,
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ModelMetrics"
+            },
             "title": "Models",
             "type": "object"
           },
+          "prediction_unit": {
+            "title": "Prediction Unit",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
           "split": {
-            "additionalProperties": true,
-            "title": "Split",
-            "type": "object"
+            "$ref": "#/components/schemas/ReportSplit"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
           },
           "threshold": {
             "title": "Threshold",
@@ -1321,16 +1696,25 @@
         },
         "required": [
           "model_version",
+          "generated_at",
+          "seed",
           "data_label",
+          "as_of_date",
+          "target",
+          "prediction_unit",
+          "horizon",
+          "base_rate_test",
+          "split",
+          "features",
           "champion",
           "threshold",
           "models",
-          "split",
           "calibration",
           "global_importance",
           "forecast",
           "limitations",
-          "features"
+          "dataset_sha256",
+          "library_versions"
         ],
         "title": "ModelReport",
         "type": "object"
@@ -1718,6 +2102,39 @@
           "checks"
         ],
         "title": "Readiness",
+        "type": "object"
+      },
+      "ReportSplit": {
+        "properties": {
+          "boundaries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Boundaries",
+            "type": "array"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "test": {
+            "$ref": "#/components/schemas/SplitSlice"
+          },
+          "train": {
+            "$ref": "#/components/schemas/SplitSlice"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/SplitSlice"
+          }
+        },
+        "required": [
+          "method",
+          "boundaries",
+          "train",
+          "validation",
+          "test"
+        ],
+        "title": "ReportSplit",
         "type": "object"
       },
       "ResetResult": {
@@ -2730,46 +3147,6 @@
         "title": "TrendPoint",
         "type": "object"
       },
-      "ValidationError": {
-        "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "title": "Location",
-            "type": "array"
-          },
-          "msg": {
-            "title": "Message",
-            "type": "string"
-          },
-          "type": {
-            "title": "Error Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError",
-        "type": "object"
-      },
       "WeeklyTrendPoint": {
         "properties": {
           "delay_rate": {
@@ -3257,15 +3634,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "List Alerts",
@@ -3688,15 +4075,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "List Anomalies",
@@ -3828,15 +4225,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "List Audit",
@@ -3877,15 +4284,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Dashboard",
@@ -3897,24 +4314,6 @@
     "/api/health": {
       "get": {
         "operationId": "getHealth",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "x-demo-user",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Demo-User"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -3925,21 +4324,11 @@
               }
             },
             "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
           }
         },
         "summary": "Health",
         "tags": [
-          "system"
+          "ops"
         ]
       }
     },
@@ -4246,15 +4635,25 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "401": {
             "content": {
-              "application/json": {
+              "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Import Template",
@@ -4551,15 +4950,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Meta",
@@ -4838,15 +5247,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Get Network",
@@ -4858,24 +5277,6 @@
     "/api/ready": {
       "get": {
         "operationId": "getReadiness",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "x-demo-user",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Demo-User"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -4886,16 +5287,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
           },
           "503": {
             "content": {
@@ -4910,7 +5301,7 @@
         },
         "summary": "Ready",
         "tags": [
-          "system"
+          "ops"
         ]
       }
     },
@@ -5092,15 +5483,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "List Shipments",
@@ -5150,6 +5551,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -5164,11 +5575,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Get Shipment",
@@ -5259,15 +5670,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "List Events",
@@ -5427,15 +5848,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Signal Status",
@@ -5586,15 +6017,25 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "List Suppliers",
@@ -5644,6 +6085,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -5658,11 +6109,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Get Supplier",
@@ -5724,6 +6175,16 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -5738,11 +6199,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Unprocessable Content"
           }
         },
         "summary": "Supplier Trend",

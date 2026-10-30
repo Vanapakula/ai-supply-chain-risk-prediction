@@ -1,14 +1,15 @@
 """Model artifact loading and caching (TSD §10.3).
 
-Artifacts are joblib (pickle) files. They are only ever loaded from ARTIFACTS_DIR and only when
-the file was produced by this application's own training run (the DB records the version), so
-no third-party pickle is ever deserialised (THREAT_MODEL: tampering/elevation).
+Artifacts are joblib (pickle) files. Before anything is unpickled, the file's SHA-256 must equal
+the hash that this application's own training run recorded in the ``model_versions`` row, and the
+file must live in ARTIFACTS_DIR. A model trained with a different delay threshold than the
+current setting is refused, so probabilities are never described against the wrong target.
 """
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -33,9 +34,6 @@ class ModelNotAvailableError(Exception):
 @dataclass
 class LoadedModel:
     version: str
-    model_type: str
-    trained_at: datetime
-    threshold: float
     feature_names: list[str]
     reference_values: dict[str, float]
     estimator: Any
@@ -65,14 +63,22 @@ def load_active_model(session: Session, settings: Settings) -> LoadedModel:
     path = settings.artifacts_path / ARTIFACT_NAME
     if not path.is_file():
         raise ModelNotAvailableError("Model artifact missing. Run `make train`.")
+    expected_hash = mv.metadata_json.get("artifact_sha256")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != expected_hash:
+        raise ModelNotAvailableError(
+            "Model artifact does not match the hash recorded at training time. Run `make train`."
+        )
+    trained_thr = mv.metadata_json.get("delay_threshold_days")
+    if trained_thr != settings.delay_threshold_days:
+        raise ModelNotAvailableError(
+            f"Model was trained with DELAY_THRESHOLD_DAYS={trained_thr}; the current setting is "
+            f"{settings.delay_threshold_days}. Retrain with `make train`."
+        )
     payload = joblib.load(path)
     if payload.get("version") != mv.version:
         raise ModelNotAvailableError("Model artifact does not match the active version.")
     loaded = LoadedModel(
         version=mv.version,
-        model_type=mv.model_type,
-        trained_at=mv.trained_at,
-        threshold=float(payload["threshold"]),
         feature_names=list(payload["feature_names"]),
         reference_values=dict(payload["reference_values"]),
         estimator=payload["estimator"],

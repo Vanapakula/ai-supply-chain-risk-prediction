@@ -1,14 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, setApiPersona } from './api/client'
 import type { Meta, PersonaId } from './api/types'
+import { isPersonaId } from './domain'
 
 const STORAGE_KEY = 'scrisk.persona'
-const PERSONA_IDS: PersonaId[] = ['viewer', 'planner', 'analyst', 'risk_manager', 'demo_admin']
 
 function readStoredPersona(): PersonaId {
   try {
     const v = window.localStorage.getItem(STORAGE_KEY)
-    if (v && (PERSONA_IDS as string[]).includes(v)) return v as PersonaId
+    if (v && isPersonaId(v)) return v
   } catch {
     /* storage unavailable (private mode, blocked) */
   }
@@ -73,4 +73,26 @@ export function useApp(): AppContextValue {
   return ctx
 }
 
-export const REVIEWER_PERSONAS: PersonaId[] = ['planner', 'analyst', 'risk_manager']
+interface Provenance {
+  /** True for the built-in synthetic seed (and while /api/meta is still loading). */
+  isSynthetic: boolean
+  /** Short phrase for copy: "synthetic data" or "public dataset X (licence Y)". */
+  phrase: string
+  dataset: Meta['dataset']
+}
+
+/** What data the app is running on, read from /api/meta (never hard-coded). */
+function provenance(meta: Meta | null): Provenance {
+  const dataset = meta?.dataset ?? null
+  const isSynthetic = dataset ? dataset.is_synthetic : meta?.data_mode !== 'dataset_pack'
+  const phrase = isSynthetic
+    ? 'synthetic data'
+    : dataset
+      ? `public dataset ${dataset.name} (licence ${dataset.license})`
+      : 'public dataset (see About for its licence)'
+  return { isSynthetic, phrase, dataset }
+}
+
+export function useProvenance(): Provenance {
+  return provenance(useApp().meta)
+}

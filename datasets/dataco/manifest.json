@@ -1,0 +1,15 @@
+{
+  "name": "DataCo Smart Supply Chain (converted)",
+  "source_label": "Constante, Silva & Pereira (2019), Mendeley Data V5, doi:10.17632/8gx2fvg2k6.5",
+  "license": "CC BY 4.0",
+  "is_synthetic": false,
+  "as_of_date": "2018-02-06",
+  "delay_threshold_days": 0,
+  "attribution": "DataCo SMART SUPPLY CHAIN FOR BIG DATA ANALYSIS, Fabian Constante, Fernando Silva, Ant\u00f3nio Pereira, Mendeley Data, V5 (2019), CC BY 4.0.",
+  "notes": "Customer-order delivery data; each Department \u00d7 Market fulfilment lane is treated as a supplier. No customer personal data was copied. Delay = real \u2212 scheduled shipping days; late = any delay (delay_threshold_days 0), matching the source's own Late_delivery_risk flag. Converted by scripts/convert_dataco.py.",
+  "counts": {
+    "suppliers": 38,
+    "shipments": 180519,
+    "skipped_rows": 0
+  }
+}

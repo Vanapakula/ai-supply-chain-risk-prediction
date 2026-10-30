@@ -129,3 +129,42 @@ Point-in-time features reproduce exactly from a "world as known on the order dat
 
 ## 11. Git state
 `git status --short` lists every top-level item as untracked (`.editorconfig`, `.env.example`, `.gitignore`, `Makefile`, `Plan.md`, `README.md`, `backend/`, `docs/`, `frontend/`). No commits have been made; the owner decides what to commit. Source size (excluding generated code and dependencies): ≈ 33,000 lines across Python, TypeScript, CSS, Markdown and JSON, of which `Plan.md` is ≈ 4,350.
+
+## 11. Hardening pass — database verification on PostgreSQL 17 (2026-10-29, 20:5x–21:00 PDT)
+- Installed `postgresql@17` with Homebrew (17.11); the server needs `LC_ALL=en_US.UTF-8` to start on this Mac (otherwise "postmaster became multithreaded during startup").
+- Made the code dialect-portable (no `sqlite_insert`, partial unique index declared for both dialects in the model **and** migration 0001, dialect-aware connect args, `TRUNCATE … RESTART IDENTITY CASCADE` on reset) and added the `postgres` dependency group (`psycopg[binary] 3.3.6`).
+- `make test-postgres` (template-database strategy in `backend/tests/conftest.py`): **159 passed**, exit 0 — the identical suite that passes on SQLite, including migrations from an empty database, CHECK constraints, CSV imports, dataset-pack loads, resets (now deterministic ids on PostgreSQL too), the review workflow and the optimistic-lock test.
+- SQLite remains the default engine for the demo (ADR-015).
+
+## 12. Hardening pass — reviews, fixes, E2E (2026-10-29, 20:38–21:22 PDT)
+**Reviews.** Three independent read-only reviews (backend; frontend; frontend↔backend integration, which probed a throwaway server with curl). Findings: backend 2 High / 9 Medium / 7 Low; frontend 3 High / 8 Medium / 13 Low; integration 1 High / 4 Medium / 8 Low; plus dead-code lists. Every finding was fixed or, for documentation drift, the document was corrected (`docs/BLOCKERS.md` D-08…D-20, `docs/SECURITY_FINDINGS.md`).
+
+**Dead code.** `vulture`, `ruff` (F401/F841/ARG/ERA) and `knip` were run. Backend: unused constants, handlers, fields, duplicated helpers removed. Frontend: unused exports/types/props removed, persona and band lists centralised (`src/domain.ts`), shared components moved to `components/`; `npx knip@5` exits 0.
+
+**Final regression (`make verify`, run 5, 21:20:42–21:21:34, exit 0):**
+
+| Gate | Evidence |
+|---|---|
+| Format / lint / types | `69 files already formatted`; ruff `All checks passed!`; mypy `Success: no issues found in 41 source files`; ESLint + tsc exit 0 |
+| Backend tests | `159 passed` (was 133; +13 review-fix regressions, +13 dataset-pack tests), coverage 95.8 % |
+| Frontend unit tests | `Test Files 6 passed (6)`, `Tests 76 passed (76)` (was 34) |
+| Build | `✓ built in 587ms`; JS 126.5 KB gzip |
+| E2E (Playwright, Chromium, fresh reset) | `20 passed (24.6s)` across `browse.spec.ts` (10), `a11y-responsive.spec.ts` (5), `data.spec.ts` (3), `demo-flow.spec.ts` (2): every route, list filters/sort/paging with keyboard focus retention, supplier and shipment detail sections, full review as planner then risk manager plus Add note and audit, viewer/admin read-only, network keyboard navigation, model numbers = evaluation report, CSV malformed/valid (dry run), outage on/off, audit filters, About provenance, 404 and bad-id pages, 375 px on all routes, axe on every route with details opened, deep-link reload. Mutating specs reset the DB in `afterAll`; the suite also passes in reverse order. |
+| Scans | `scan_secrets: 0 finding(s) in 186 files`; pip-audit `No known vulnerabilities found`; npm audit `found 0 vulnerabilities`; ruff S rules clean |
+| PostgreSQL | `make test-postgres`: `159 passed` (§11) |
+
+
+### 12a. Real public data: DataCo pack (2026-10-29, 21:03 PDT)
+- Downloaded `DataCoSupplyChainDataset.csv` (95,910,149 bytes, SHA-256 `fa6d022ed437155e…`) from the Mendeley record (CC BY 4.0) with the owner's approval; converted with `scripts/convert_dataco.py` in 3.3 s: 38 lanes, 180,519 shipments, 0 rows skipped; pack validated.
+- `scripts.load_dataset ../datasets/dataco` (load + train + score): 22.8 s wall. Split 102,525 / 33,556 / 34,713 rows; test base rate 0.0766 (late = > 2 days beyond scheduled).
+- Test metrics: champion (calibrated logistic regression) PR-AUC 0.3891, ROC-AUC 0.9356, Brier 0.0466; Random Forest PR-AUC 0.3924; dummy 0.0766; supplier-history baseline 0.0739. Permutation importance is dominated by `transport_mode` (0.3026), a known property of this dataset (shipping class largely determines lateness).
+- App state after load: `data_mode=dataset_pack`, banner "Public dataset: DataCo Smart Supply Chain (co…", as-of 2018-02-06; supplier bands {'low': 38, 'medium': 0, 'high': 0, 'critical': 0}; open shipments 0; alerts 0 (every order in the file is delivered or cancelled by the as-of date, so there is nothing open to alert on — expected for a historical dataset).
+- `make reset` afterwards restores the synthetic seed.
+
+**Update (21:1x PDT) — per-pack delay threshold.** The first DataCo load used the app's default "late = > 2 days", under which DataCo's integer-day shipping classes make lateness nearly deterministic and every lane's standard-shipping reference order scored ≈ 0 (verified: mean predicted probability 0.000 for road/air rows, 0.40 for rail, matching observed rates). Dataset packs can now set `delay_threshold_days` in their manifest (migration 0003; `effective_settings` applies it; the model records and checks it). The DataCo pack uses 0 ("late = any delay", the source's own `Late_delivery_risk` definition). Reloaded: model `v20180206-7347ae20`, test base rate 0.573, champion PR-AUC 0.8367 (ROC-AUC 0.7464, Brier 0.1879), dummy 0.573, supplier-history baseline 0.5672; supplier bands {'low': 38, 'medium': 0, 'high': 0, 'critical': 0}; top lane APPAREL-AFRICA index 22.5 (low). Still no alerts: the historical file has no open orders at its as-of date.
+
+### 12b. Restart and browser walkthrough (21:23–21:27 PDT)
+- Stopped all app servers (none were running), restarted PostgreSQL 17 (`pg_ctl restart`), `make reset` → synthetic seed, 71 alerts, model `v20260930-62abc021`, 1.58 s. Started the app fresh on port 8000 (single-port mode, serving the rebuilt frontend). `/api/health`, `/api/ready`, `/api/meta` → 200; CSP and `X-Request-ID` headers present.
+- Walked every route in the built-in browser: `/` (KPIs, band charts with data tables, 12-week observed trend, top-5, recent alerts), `/suppliers?band=critical` (filter → Northwind only), `/suppliers/SUP-007` (critical 77.7, probability 83 % with caveat, components as 0–1 scores, factors in percentage points, evidence, trend, anomalies, events, upstream, alerts), `/shipments?status=in_transit&band=critical` (overdue flags), `/shipments/SHP-03331` (medium 54.4, temperature chart), `/alerts` (tabs/filters), `/network` (keyboard instructions, tiered graph, list alternative), `/model` (numbers below), `/data` (signal status, dataset card "Synthetic seed (seed 42)", samples, persona-gated import/reset), `/audit` (filters, newest first), `/about` (provenance from `meta.dataset`), `/alerts/abc` (not-found page), `/no-such-page` (404). Browser console: no errors.
+- **Model after the label-knowable fix (D-15)** — synthetic seed 42, test slice 672 rows, base rate 0.3155: champion (calibrated logistic regression) PR-AUC 0.4486, ROC-AUC 0.6331, Brier 0.209, recall 0.7783, precision 0.3511; Random Forest PR-AUC 0.4542; supplier-history baseline 0.3694; dummy 0.3155. These supersede the §4 table (model `v20260930-62abc021` replaces `v20260930-557cfccd`); the selection rule is unchanged.
+- The app was left running at http://localhost:8000 for the owner.

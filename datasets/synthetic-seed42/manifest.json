@@ -1,0 +1,16 @@
+{
+  "name": "Synthetic supply-chain world (seed 42)",
+  "source_label": "Deterministic synthetic generator \u2014 backend/app/seed/generator.py",
+  "license": "Synthetic; no licence restrictions",
+  "is_synthetic": true,
+  "as_of_date": "2026-09-30",
+  "attribution": "Generated for the CS 687 capstone demo; no real companies or people.",
+  "notes": "Delay process documented in the generator docstring. Load with scripts.load_dataset.",
+  "counts": {
+    "suppliers": 40,
+    "shipments": 3485,
+    "relationships": 37,
+    "observations": 4645,
+    "events": 64
+  }
+}

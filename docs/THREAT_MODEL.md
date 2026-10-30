@@ -120,7 +120,7 @@ Ratings: L = Likelihood, I = Impact (in demo context).
 | Control | Where | Threats |
 |---|---|---|
 | Pydantic validation, `extra="forbid"`, enum-validated sort/order | `backend/app/schemas.py`, routers | T1-T, T2-T, T4-T |
-| Upload limits + content-type + UTF-8 decode | `backend/app/services/csv_import.py`, `api/imports.py` | T5-D, T5-T2 |
+| Upload limits + content-type + UTF-8 decode | `backend/app/services/csv_import.py`, `api/data.py` | T5-D, T5-T2 |
 | CSV injection escaping | `services/csv_import.py` | T5-E |
 | ORM bound parameters, DB constraints | `app/models.py`, migrations | T2-T, T2-T2 |
 | Persona allow-list + role matrix (**non-production**) | `app/security.py` | T1-S, T1-E |

@@ -63,7 +63,6 @@ class _SupplierHistory:
 class FeatureContext:
     """Snapshot of the data needed to compute features at any date."""
 
-    threshold_days: int
     suppliers: dict[str, Supplier]
     upstream: dict[str, list[str]]
     history: dict[str, _SupplierHistory]
@@ -132,7 +131,6 @@ def _context_from_rows(
             modal_cold[sid] = sum(s.is_cold_chain for s in rows) * 2 > len(rows)
             median_qty[sid] = int(np.median([s.quantity for s in rows]))
     return FeatureContext(
-        threshold_days=threshold_days,
         suppliers=suppliers,
         upstream=upstream,
         history=history,
@@ -260,11 +258,12 @@ def reference_order_features(
 def labeled_shipments(
     session: Session, as_of: date, threshold_days: int
 ) -> list[tuple[Shipment, int, date]]:
-    """Shipments whose outcome is known on ``as_of`` (MLR-001, censoring control).
+    """Shipments whose outcome is knowable on ``as_of`` (MLR-001, censoring control).
 
-    A shipment's label is known once it is delivered, or once it is still undelivered more than
-    ``threshold_days`` after its expected date (then it is late by definition). Returns
-    (shipment, label, date_label_became_known), ordered by (order_date, id).
+    A shipment is labelled only once ``expected_date + threshold + 1`` has passed — the first day
+    on which *either* outcome is certain. Using that label-independent date for inclusion and for
+    the split embargo keeps on-time and late shipments on an equal footing. Returns
+    (shipment, label, date_label_knowable), ordered by (order_date, id).
     """
     rows = session.scalars(
         select(Shipment)
@@ -273,10 +272,12 @@ def labeled_shipments(
     )
     out: list[tuple[Shipment, int, date]] = []
     for s in rows:
-        late_known = s.expected_date + timedelta(days=threshold_days + 1)
+        knowable = s.expected_date + timedelta(days=threshold_days + 1)
+        if knowable > as_of:
+            continue
         if s.actual_date is not None and s.actual_date <= as_of:
             label = int(is_delayed(s.expected_date, s.actual_date, threshold_days))
-            out.append((s, label, late_known if label else s.actual_date))
-        elif late_known <= as_of:
-            out.append((s, 1, late_known))
+        else:
+            label = 1  # still undelivered past the threshold: late by definition
+        out.append((s, label, knowable))
     return out

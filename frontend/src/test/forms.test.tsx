@@ -39,7 +39,7 @@ describe('ReviewForm (T-FE-REVIEW)', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('sends only changed fields with the version and reports success', async () => {
+  it('sends only changed fields with the version and hands the result to the page', async () => {
     setApiPersona('planner')
     const updated = alertDetail()
     updated.alert = { ...updated.alert, action: 'escalate', version: 2 }
@@ -55,7 +55,44 @@ describe('ReviewForm (T-FE-REVIEW)', () => {
     expect(init?.method).toBe('PATCH')
     expect(JSON.parse(String(init?.body))).toEqual({ version: 1, action: 'escalate', owner: 'risk_manager', note: 'Escalating to risk manager' })
     expect(new Headers(init?.headers).get('X-Demo-User')).toBe('planner')
-    expect(screen.getByRole('status')).toHaveTextContent('Saved')
+    // The success message belongs to the page (it survives the form remount); see pages.test.tsx.
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('never offers resolved/dismissed together with escalate unless the persona is risk manager', async () => {
+    render(<ReviewForm detail={alertDetail()} persona="planner" onSaved={vi.fn()} onReload={vi.fn()} />)
+    const status = screen.getByLabelText('Status') as HTMLSelectElement
+    await userEvent.selectOptions(status, 'resolved')
+    await userEvent.click(screen.getByRole('radio', { name: /Escalate/ }))
+    expect(Array.from(status.options).map((o) => o.value)).toEqual(['open', 'in_review'])
+    expect(status.value).toBe('open')
+    expect(screen.getByText('Escalated alerts are resolved or dismissed by the risk manager.')).toBeInTheDocument()
+  })
+
+  it('lets the risk manager close an escalated alert', () => {
+    const d = alertDetail()
+    d.alert = { ...d.alert, action: 'escalate', status: 'in_review' }
+    d.allowed_transitions = ['dismissed', 'open', 'resolved']
+    render(<ReviewForm detail={d} persona="risk_manager" onSaved={vi.fn()} onReload={vi.fn()} />)
+    const options = Array.from((screen.getByLabelText('Status') as HTMLSelectElement).options).map((o) => o.value)
+    expect(options).toEqual(['in_review', 'dismissed', 'open', 'resolved'])
+  })
+
+  it('shows no response choices when the server lists none (escalated, non-risk-manager)', () => {
+    const d = alertDetail({ allowed_actions: [], allowed_transitions: ['open'] })
+    d.alert = { ...d.alert, action: 'escalate', status: 'in_review' }
+    render(<ReviewForm detail={d} persona="planner" onSaved={vi.fn()} onReload={vi.fn()} />)
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(screen.getByText(/Only a risk manager can change the response/)).toBeInTheDocument()
+    const options = Array.from((screen.getByLabelText('Status') as HTMLSelectElement).options).map((o) => o.value)
+    expect(options).toEqual(['in_review', 'open'])
+  })
+
+  it('tells a reviewer when only the risk manager can act on a closed alert', () => {
+    const d = alertDetail({ allowed_actions: [], allowed_transitions: [] })
+    d.alert = { ...d.alert, status: 'resolved' }
+    render(<ReviewForm detail={d} persona="analyst" onSaved={vi.fn()} onReload={vi.fn()} />)
+    expect(screen.getByRole('note')).toHaveTextContent('Only a risk manager can change this alert now — it is resolved.')
   })
 
   it('shows a reload option on a 409 version conflict', async () => {

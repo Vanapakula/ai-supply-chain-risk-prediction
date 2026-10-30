@@ -3,22 +3,20 @@ import { ApiError, api } from '../api/client'
 import { useApi } from '../api/hooks'
 import type { ShipmentDetail } from '../api/types'
 import { LineChart } from '../components/charts/Charts'
+import { AlertTable } from '../components/AlertTable'
 import { DataState, Section, SyntheticTag } from '../components/common'
 import { ExplainPanel } from '../components/ExplainPanel'
 import { AnomalyList, EventList } from '../components/Lists'
-import { RouteAnnouncer } from '../components/RouteAnnouncer'
+import { PageTitle, RouteAnnouncer } from '../components/RouteAnnouncer'
 import { ShipmentStatus } from '../components/ShipmentTable'
 import { dateOnly, dateTime, titleCase } from '../format'
-import { AlertTable } from './Dashboard'
 
-export function TemperatureChart({ detail }: { detail: ShipmentDetail }) {
+function TemperatureChart({ detail }: { detail: ShipmentDetail }) {
   const temps = detail.observations.filter((o) => o.metric === 'temperature_c')
   if (temps.length === 0) return <p className="muted">No sensor readings for this shipment.</p>
   const times = temps.map((o) => o.observed_at)
-  const markers = detail.anomalies
-    .filter((a) => a.kind === 'temperature')
-    .map((a) => ({ index: times.indexOf(a.observed_at), label: a.description }))
-    .filter((m) => m.index >= 0)
+  const anomalyAt = new Map(detail.anomalies.filter((a) => a.kind === 'temperature').map((a) => [a.observed_at, a.description]))
+  const markers = [...anomalyAt].map(([at, label]) => ({ index: times.indexOf(at), label })).filter((m) => m.index >= 0)
   return (
     <LineChart
       title="Reefer temperature readings (°C)"
@@ -28,18 +26,20 @@ export function TemperatureChart({ detail }: { detail: ShipmentDetail }) {
       refBand={{ name: 'Allowed range 2–8 °C', low: 2, high: 8 }}
       markers={markers}
       yLabel="°C"
+      tableExtra={[{ name: 'Anomaly', values: times.map((t) => anomalyAt.get(t) ?? '—') }]}
     />
   )
 }
 
 export function ShipmentDetailPage() {
   const { id = '' } = useParams()
-  const { data: d, error, loading, reload } = useApi((s) => api.shipment(id)(s), [id])
+  const { data, error, loading, reload } = useApi((s) => api.shipment(id)(s), [id])
+  const d = loading ? null : data
   if (error instanceof ApiError && error.status === 404) {
     return (
       <div className="page">
         <RouteAnnouncer title="Shipment not found" />
-        <h1>Shipment not found</h1>
+        <PageTitle>Shipment not found</PageTitle>
         <p>
           No shipment has the id <code>{id}</code>. <Link to="/shipments">Back to shipments</Link>
         </p>
@@ -52,12 +52,12 @@ export function ShipmentDetailPage() {
       <p className="breadcrumb">
         <Link to="/shipments">Shipments</Link> / {id}
       </p>
+      <PageTitle>
+        Shipment {d ? d.shipment.id : id} {d?.shipment.is_synthetic && <SyntheticTag />}
+      </PageTitle>
       <DataState loading={loading} error={error} onRetry={reload} label="shipment">
         {d && (
           <>
-            <h1>
-              Shipment {d.shipment.id} {d.shipment.is_synthetic && <SyntheticTag />}
-            </h1>
             <dl className="facts">
               <div>
                 <dt>Supplier</dt>

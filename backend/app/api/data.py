@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import PlainTextResponse, Response
 
 from app import schemas, views
 from app.api.deps import RequestIdDep, SessionDep, SettingsDep, UserDep
+from app.config import get_settings
 from app.constants import Persona
 from app.ml.registry import ModelNotAvailableError, report_path
 from app.models import ImportBatch
@@ -102,8 +103,15 @@ def model_evaluation(session: SessionDep, settings: SettingsDep) -> schemas.Mode
             "Evaluation not available — run training.",
             headers={"X-Error-Code": "evaluation_not_available"},
         )
-    report = json.loads(path.read_text(encoding="utf-8"))
-    if report.get("model_version") != active.version:
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            404,
+            "Evaluation report unreadable — run training.",
+            headers={"X-Error-Code": "evaluation_not_available"},
+        ) from exc
+    if not isinstance(report, dict) or report.get("model_version") != active.version:
         raise HTTPException(
             404,
             "Evaluation report does not match the active model.",
@@ -161,7 +169,8 @@ def _sample_response(name: str) -> Response:
     responses=ERRS,
     operation_id="importShipments",
 )
-async def import_shipments(
+def import_shipments(
+    request: Request,
     session: SessionDep,
     settings: SettingsDep,
     user: UserDep,
@@ -177,7 +186,10 @@ async def import_shipments(
             "Confirm that the file contains only synthetic or non-confidential data.",
             headers={"X-Error-Code": "confirmation_required"},
         )
-    raw = await file.read(settings.max_upload_bytes + 1)
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > settings.max_upload_bytes + 65_536:
+        raise HTTPException(413, "Upload too large.", headers={"X-Error-Code": "file_too_large"})
+    raw = file.file.read(settings.max_upload_bytes + 1)
     try:
         batch = csv_import.import_shipments(
             session,
@@ -240,12 +252,10 @@ def get_import_errors(batch_id: str, session: SessionDep) -> Response:
 @router.post(
     "/admin/reset", response_model=schemas.ResetResult, responses=ERRS, operation_id="resetDemo"
 )
-def reset(
-    session: SessionDep, settings: SettingsDep, user: UserDep, rid: RequestIdDep
-) -> schemas.ResetResult:
+def reset(session: SessionDep, user: UserDep, rid: RequestIdDep) -> schemas.ResetResult:
     _need_admin(user)
-    try:
-        result = demo.reset_demo(session, settings, actor=user.persona, request_id=rid)
+    try:  # always resets to the synthetic seed with the base as-of date, whatever pack is loaded
+        result = demo.reset_demo(session, get_settings(), actor=user.persona, request_id=rid)
     except Exception as exc:
         session.rollback()
         raise HTTPException(

@@ -12,7 +12,16 @@ from app.db import get_db
 from app.security import DemoUser, current_user
 
 SessionDep = Annotated[Session, Depends(get_db)]
-SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+def effective_settings(session: SessionDep) -> Settings:
+    """Base settings with the as-of date of the active dataset (see services/dataset.py)."""
+    from app.services.dataset import effective_settings as _effective
+
+    return _effective(session, get_settings())
+
+
+SettingsDep = Annotated[Settings, Depends(effective_settings)]
 UserDep = Annotated[DemoUser, Depends(current_user)]
 
 

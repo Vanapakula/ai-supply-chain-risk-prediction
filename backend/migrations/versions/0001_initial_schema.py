@@ -211,7 +211,7 @@ def upgrade() -> None:
     )
     with op.batch_alter_table('alerts', schema=None) as batch_op:
         batch_op.create_index('ix_alerts_status', ['status'], unique=False)
-        batch_op.create_index('uq_alerts_open_entity', ['entity_type', 'entity_id'], unique=True, sqlite_where=sa.text("status IN ('open', 'in_review')"))
+        batch_op.create_index('uq_alerts_open_entity', ['entity_type', 'entity_id'], unique=True, sqlite_where=sa.text("status IN ('open', 'in_review')"), postgresql_where=sa.text("status IN ('open', 'in_review')"))
 
     op.create_table('observations',
     sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),

@@ -7,7 +7,7 @@ UV       := cd $(BACKEND) && uv run
 NPM      := cd $(FRONTEND) && npm
 
 .PHONY: help setup migrate seed reset train run dev openapi types lint format format-check \
-        typecheck test test-backend test-frontend e2e build scan verify clean-data
+        typecheck test test-backend test-frontend test-postgres e2e build scan verify clean-data
 
 help:
 	@grep -E '^[a-z-]+:' Makefile | sed 's/:.*//' | tr '\n' ' '; echo
@@ -63,6 +63,9 @@ test-backend:
 
 test-frontend:
 	$(NPM) test
+
+test-postgres:    ## backend suite against a local PostgreSQL (TEST_DATABASE_URL, default scrisk_test)
+	cd $(BACKEND) && TEST_DATABASE_URL=$${TEST_DATABASE_URL:-postgresql+psycopg://$$USER@localhost:5432/scrisk_test} uv run --group postgres pytest -p no:cacheprovider
 
 test: test-backend test-frontend
 

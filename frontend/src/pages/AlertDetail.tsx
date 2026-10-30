@@ -3,49 +3,82 @@ import { Link, useParams } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { useApi } from '../api/hooks'
 import type { AlertDetail } from '../api/types'
+import { AddNoteForm } from '../components/AddNoteForm'
 import { ActionLabel, DataState, RiskBadge, Section } from '../components/common'
 import { ExplainPanel } from '../components/ExplainPanel'
 import { AuditTimeline } from '../components/Lists'
 import { ReviewForm } from '../components/ReviewForm'
-import { RouteAnnouncer } from '../components/RouteAnnouncer'
+import { PageTitle, RouteAnnouncer } from '../components/RouteAnnouncer'
 import { useApp } from '../context'
+import { isReviewer } from '../domain'
 import { dateTime, personaLabel, titleCase } from '../format'
+
+const ALERT_ID = /^\d+$/
+
+/** A detail the page fetched or received from a write, tagged with whom and what it was for. */
+interface Tagged {
+  id: string
+  persona: string
+  detail: AlertDetail
+}
+
+function AlertNotFound({ id }: { id: string }) {
+  return (
+    <div className="page">
+      <RouteAnnouncer title="Alert not found" />
+      <PageTitle>Alert not found</PageTitle>
+      <p>
+        There is no alert with the id <code>{id}</code>. <Link to="/alerts">Back to the alert queue</Link>
+      </p>
+    </div>
+  )
+}
 
 export function AlertDetailPage() {
   const { id = '' } = useParams()
   const { persona } = useApp()
-  const { data, error, loading, reload } = useApi((s) => api.alert(id)(s), [id, persona])
-  // A successful save returns the fresh detail; prefer it until a newer server copy arrives.
-  const [saved, setSaved] = useState<{ persona: string; detail: AlertDetail } | null>(null)
-  const detail =
-    saved && saved.persona === persona && saved.detail.alert.id === data?.alert.id && saved.detail.alert.version >= data.alert.version
-      ? saved.detail
-      : data
-  const flash = saved && detail && saved.detail.alert.version === detail.alert.version ? saved : null
+  const validId = ALERT_ID.test(id)
+  const { data, error, reload } = useApi<Tagged | null>(
+    async (s) => (validId ? { id, persona, detail: await api.alert(id)(s) } : null),
+    [id, persona, validId],
+  )
+  // A write returns the fresh detail. It is shown (with its message) only on top of the exact fetch
+  // it was based on, so any refetch — persona switch, reload, switching back — drops it.
+  const [saved, setSaved] = useState<{ base: Tagged; detail: AlertDetail; message: string } | null>(null)
+  const [writeError, setWriteError] = useState<string | null>(null)
 
-  if (error instanceof ApiError && error.status === 404) {
-    return (
-      <div className="page">
-        <RouteAnnouncer title="Alert not found" />
-        <h1>Alert not found</h1>
-        <p>
-          <Link to="/alerts">Back to the alert queue</Link>
-        </p>
-      </div>
-    )
+  if (!validId || (error instanceof ApiError && error.status === 404)) return <AlertNotFound id={id} />
+
+  // After a persona or id change, useApi still holds the previous answer: never show it (H2).
+  const current = data && data.id === id && data.persona === persona ? data.detail : null
+  const d = current && saved && saved.base === data ? saved.detail : current
+  // Identity, not version: a refetch with an equal version (e.g. after a persona switch) is not "saved".
+  const flash = saved !== null && d === saved.detail ? saved.message : null
+
+  const keep = (detail: AlertDetail, message: string) => {
+    setWriteError(null)
+    if (data) setSaved({ base: data, detail, message })
   }
-  const d = detail
+  const onNoteAdded = async () => {
+    try {
+      keep(await api.alert(id)(), 'Note added. It is recorded in the notes and audit history.')
+    } catch {
+      setWriteError('The note was saved, but the alert could not be reloaded.')
+      reload()
+    }
+  }
+
   const entityLink = d ? (d.alert.entity_type === 'supplier' ? `/suppliers/${d.alert.entity_id}` : `/shipments/${d.alert.entity_id}`) : '#'
   return (
     <div className="page">
-      <RouteAnnouncer title={d ? `Alert ${d.alert.id}` : 'Alert'} />
+      <RouteAnnouncer title={d ? `Alert ${d.alert.id}` : `Alert ${id}`} />
       <p className="breadcrumb">
         <Link to="/alerts">Alerts</Link> / {id}
       </p>
-      <DataState loading={loading && !d} error={error} onRetry={reload} label="alert">
+      <PageTitle>{d ? d.alert.title : `Alert ${id}`}</PageTitle>
+      <DataState loading={!d && !error} error={error} onRetry={reload} label="alert">
         {d && (
           <>
-            <h1>{d.alert.title}</h1>
             <dl className="facts">
               <div>
                 <dt>Risk</dt>
@@ -95,13 +128,22 @@ export function AlertDetailPage() {
                 <ExplainPanel assessment={d.assessment} />
               </Section>
               <div>
+                <div className="flash" role="status">
+                  {flash && <p className="form-success">{flash}</p>}
+                </div>
+                {writeError && (
+                  <p className="form-error" role="alert">
+                    {writeError}
+                  </p>
+                )}
                 <Section title="Human review">
-                  {flash && (
-                    <div className="form-success" role="status">
-                      Saved. Your decision is recorded in the audit history below.
-                    </div>
-                  )}
-                  <ReviewForm key={`${d.alert.id}-${d.alert.version}-${persona}`} detail={d} persona={persona} onSaved={(updated) => setSaved({ persona, detail: updated })} onReload={reload} />
+                  <ReviewForm
+                    key={`${d.alert.id}-${d.alert.version}-${persona}`}
+                    detail={d}
+                    persona={persona}
+                    onSaved={(updated) => keep(updated, 'Saved. Your decision is recorded in the audit history below.')}
+                    onReload={reload}
+                  />
                 </Section>
                 <Section title="Notes">
                   {d.notes.length === 0 ? (
@@ -117,6 +159,11 @@ export function AlertDetailPage() {
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {isReviewer(persona) ? (
+                    <AddNoteForm alertId={d.alert.id} onAdded={onNoteAdded} />
+                  ) : (
+                    <p className="small muted">Planners, analysts and risk managers can add notes.</p>
                   )}
                 </Section>
                 <Section title="Audit history">

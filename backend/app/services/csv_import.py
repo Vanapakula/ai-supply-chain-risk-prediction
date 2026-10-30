@@ -73,7 +73,8 @@ class RowError:
 class ParsedImport:
     total_rows: int
     valid_rows: list[dict[str, Any]] = field(default_factory=list)
-    errors: list[RowError] = field(default_factory=list)
+    errors: list[RowError] = field(default_factory=list)  # capped at MAX_KEPT_ERRORS
+    rejected_rows: int = 0
 
 
 def safe_filename(name: str | None) -> str:
@@ -107,7 +108,11 @@ def _date(value: str) -> date:
 
 def parse(text: str, session: Session, settings: Settings) -> ParsedImport:
     reader = csv.DictReader(io.StringIO(text))
-    header = [h.strip() for h in (reader.fieldnames or [])]
+    try:
+        header = [h.strip() for h in (reader.fieldnames or [])]
+        rows = list(reader)
+    except csv.Error as exc:
+        raise ImportFileError(422, "malformed_csv", f"The CSV could not be parsed: {exc}.") from exc
     if not header:
         raise ImportFileError(422, "empty_file", "The file has no header row.")
     missing = [c for c in REQUIRED_COLUMNS if c not in header]
@@ -115,7 +120,6 @@ def parse(text: str, session: Session, settings: Settings) -> ParsedImport:
         raise ImportFileError(
             422, "missing_columns", f"Missing required columns: {', '.join(missing)}."
         )
-    rows = list(reader)
     if not rows:
         raise ImportFileError(422, "empty_file", "The file has a header but no data rows.")
     if len(rows) > settings.max_upload_rows:
@@ -204,11 +208,10 @@ def parse(text: str, session: Session, settings: Settings) -> ParsedImport:
         cold = BOOL_VALUES.get(row.get("is_cold_chain", "").lower())
         if cold is None:
             err("is_cold_chain", "Must be true/false, yes/no or 1/0.")
-        if errs:
+        if errs or od is None or ed is None:
+            result.rejected_rows += 1
             if len(result.errors) < MAX_KEPT_ERRORS:
                 result.errors.extend(errs[: MAX_KEPT_ERRORS - len(result.errors)])
-            continue
-        if od is None or ed is None:  # unreachable: missing dates are reported as row errors
             continue
         result.valid_rows.append(
             {
@@ -229,10 +232,6 @@ def parse(text: str, session: Session, settings: Settings) -> ParsedImport:
             }
         )
     return result
-
-
-def rejected_row_count(errors: list[RowError]) -> int:
-    return len({e.row for e in errors if e.row > 0})
 
 
 def import_shipments(
@@ -256,7 +255,7 @@ def import_shipments(
         status="completed" if parsed.valid_rows else "rejected",
         total_rows=parsed.total_rows,
         accepted_rows=len(parsed.valid_rows),
-        rejected_rows=rejected_row_count(parsed.errors),
+        rejected_rows=parsed.rejected_rows,
         errors=[e.as_dict() for e in parsed.errors],
         rescored=False,
     )

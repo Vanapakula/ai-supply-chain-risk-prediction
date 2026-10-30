@@ -61,7 +61,7 @@ def active_events(session: Session, as_of: date) -> dict[str, list[ExternalEvent
     out: dict[str, list[ExternalEvent]] = {}
     for ev in session.scalars(select(ExternalEvent).where(ExternalEvent.event_date <= as_of)):
         end = ev.end_date or ev.event_date
-        if end >= lo or ev.event_date >= lo:
+        if end >= lo:
             out.setdefault(ev.region, []).append(ev)
     for evs in out.values():
         evs.sort(key=lambda e: (-e.severity, e.event_date))
@@ -108,7 +108,7 @@ def rescore_all(
     ctx = build_context(session, thr)
     suppliers = {s.id: s for s in session.scalars(select(Supplier).order_by(Supplier.id))}
     upstream: dict[str, list[tuple[str, float]]] = {}
-    for rel in session.scalars(select(SupplierRelationship)):
+    for rel in session.scalars(select(SupplierRelationship).order_by(SupplierRelationship.id)):
         upstream.setdefault(rel.target_supplier_id, []).append((rel.source_supplier_id, rel.weight))
     events = active_events(session, as_of)
     anomalies = anomaly_svc.detect(

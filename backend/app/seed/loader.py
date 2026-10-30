@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 
-from sqlalchemy import delete, insert
+from sqlalchemy import delete, insert, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -18,6 +18,8 @@ from app.models import (
     SupplierRelationship,
 )
 from app.seed.generator import generate
+from app.services import audit
+from app.services.dataset import record_dataset
 from app.services.signals.base import SignalEvent
 from app.services.signals.fixture import FixtureSignalProvider
 
@@ -32,7 +34,16 @@ class SeedCounts:
 
 
 def clear_all(session: Session) -> None:
-    """Delete every row (FK-safe order). Schema is untouched — migrations own it."""
+    """Delete every row (FK-safe order). Schema is untouched — migrations own it.
+
+    On PostgreSQL the identity sequences are restarted too, so a reset yields the same ids every
+    time (SQLite restarts rowids on its own once a table is empty).
+    """
+    bind = session.get_bind()
+    if bind.dialect.name == "postgresql":
+        names = ", ".join(f'"{m.__tablename__}"' for m in ALL_TABLES_DELETE_ORDER)
+        session.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+        return
     for model in ALL_TABLES_DELETE_ORDER:
         session.execute(delete(model))
 
@@ -58,13 +69,29 @@ def load_seed(session: Session, settings: Settings) -> SeedCounts:
     as_of = settings.demo_as_of_date
     events = FixtureSignalProvider().fetch_events(as_of)
     data = generate(settings.seed, as_of, events)
-    now = datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+    now = audit.now_utc()
     session.execute(insert(Supplier), data.suppliers)
     session.execute(insert(SupplierRelationship), data.relationships)
     session.execute(insert(ExternalEvent), [event_row(e, now) for e in events])
     session.execute(insert(Shipment), data.shipments)
     if data.observations:
         session.execute(insert(Observation), data.observations)
+    counts = {
+        "suppliers": len(data.suppliers),
+        "relationships": len(data.relationships),
+        "shipments": len(data.shipments),
+        "observations": len(data.observations),
+        "events": len(events),
+    }
+    record_dataset(
+        session,
+        name=f"Synthetic seed (seed {settings.seed})",
+        source_label="Deterministic synthetic generator — backend/app/seed/generator.py",
+        license="Synthetic; no licence restrictions",
+        is_synthetic=True,
+        as_of=as_of,
+        counts=counts,
+    )
     return SeedCounts(
         len(data.suppliers),
         len(data.relationships),

@@ -8,7 +8,7 @@ listed but do not change scores (documented limitation).
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any
 
 import httpx
@@ -69,7 +69,6 @@ def parse_daily(region: str, payload: dict[str, Any]) -> list[SignalEvent]:
 
 class OpenMeteoSignalProvider:
     name = "open-meteo"
-    mode = "live"
 
     def __init__(
         self, base_url: str, timeout: float, transport: httpx.BaseTransport | None = None
@@ -97,7 +96,3 @@ class OpenMeteoSignalProvider:
         except (httpx.HTTPError, ValueError) as exc:
             raise SignalProviderError(f"Open-Meteo request failed: {type(exc).__name__}") from exc
         return events
-
-
-def utcnow() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None, microsecond=0)

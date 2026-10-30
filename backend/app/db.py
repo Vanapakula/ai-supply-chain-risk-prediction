@@ -22,7 +22,8 @@ def _enable_sqlite_fks(dbapi_connection: Any, _record: Any) -> None:
 
 
 def make_engine(url: str) -> Engine:
-    engine = create_engine(url, connect_args={"check_same_thread": False}, future=True)
+    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
+    engine = create_engine(url, connect_args=connect_args, future=True)
     if url.startswith("sqlite"):
         event.listen(engine, "connect", _enable_sqlite_fks)
     return engine

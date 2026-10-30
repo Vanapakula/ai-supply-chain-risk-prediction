@@ -53,7 +53,6 @@ def load_fixture_events(path: Path = FIXTURE_PATH) -> list[SignalEvent]:
 
 class FixtureSignalProvider:
     name = "fixture"
-    mode = "fixture"
 
     def __init__(self, path: Path = FIXTURE_PATH) -> None:
         self.path = path

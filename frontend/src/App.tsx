@@ -1,6 +1,7 @@
 import { createBrowserRouter, Link, RouterProvider, type RouteObject } from 'react-router'
 import { ErrorBoundary, RouteErrorFallback } from './components/ErrorBoundary'
 import { Layout } from './components/Layout'
+import { PageTitle, RouteAnnouncer } from './components/RouteAnnouncer'
 import { AppProvider } from './context'
 import { About } from './pages/About'
 import { AlertDetailPage } from './pages/AlertDetail'
@@ -18,9 +19,10 @@ import { Suppliers } from './pages/Suppliers'
 function NotFound() {
   return (
     <div className="page">
-      <h1>Page not found</h1>
+      <RouteAnnouncer title="Page not found" />
+      <PageTitle>Page not found</PageTitle>
       <p>
-        <Link to="/">Go to the dashboard</Link>
+        Nothing lives at this address. <Link to="/">Go to the dashboard</Link>
       </p>
     </div>
   )

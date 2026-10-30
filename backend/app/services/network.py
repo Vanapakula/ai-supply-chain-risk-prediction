@@ -27,23 +27,29 @@ def upstream_paths(
     decay: float = DECAY,
     max_hops: int = MAX_HOPS,
 ) -> list[PropagationPath]:
-    paths: list[PropagationPath] = []
-    frontier: list[tuple[str, int, float]] = [(supplier_id, 0, 1.0)]
-    visited = {supplier_id}
+    """Best (highest-contribution) simple path to each upstream supplier within ``max_hops``."""
+    best: dict[str, PropagationPath] = {}
+    frontier: list[tuple[str, int, float, frozenset[str]]] = [
+        (supplier_id, 0, 1.0, frozenset({supplier_id}))
+    ]
     while frontier:
-        node, hops, weight = frontier.pop(0)
+        node, hops, weight, seen = frontier.pop(0)
         if hops == max_hops:
             continue
-        for src, w in upstream.get(node, []):
-            if src in visited:
+        for src, w in sorted(upstream.get(node, [])):
+            if src in seen:
                 continue
-            visited.add(src)
             path_w = weight * w
             contribution = decay**hops * path_w * own.get(src, 0.0)
-            paths.append(PropagationPath(src, hops + 1, round(path_w, 4), round(contribution, 4)))
-            frontier.append((src, hops + 1, path_w))
-    paths.sort(key=lambda p: p.contribution, reverse=True)
-    return paths
+            candidate = PropagationPath(src, hops + 1, round(path_w, 4), round(contribution, 4))
+            current = best.get(src)
+            if current is None or (candidate.contribution, -candidate.hops) > (
+                current.contribution,
+                -current.hops,
+            ):
+                best[src] = candidate
+            frontier.append((src, hops + 1, path_w, seen | {src}))
+    return sorted(best.values(), key=lambda p: (-p.contribution, p.hops, p.upstream_id))
 
 
 def network_score(

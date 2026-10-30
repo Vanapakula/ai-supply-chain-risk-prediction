@@ -73,6 +73,11 @@ Each ADR records the context, the decision, the alternatives rejected, and the c
 ### ADR-014 — Subagent use
 - **Decision:** subagents are used only where write scopes do not overlap: separate documentation files in Phase 1, and the frontend tree vs. the backend tree in Phase 5+. The coordinator alone owns shared contracts (`docs/openapi.json`, `backend/app/models.py`, `backend/app/schemas.py`, migrations, lockfiles, `Plan.md`).
 
+### ADR-015 — SQLite stays the default; PostgreSQL 17 is a verified optional target
+- **Context (2026-10-29):** the owner asked to "install the suitable DB" and prove that datasets store without conflicts. The demo is single-user and offline (ADR-002), for which SQLite is the right default. PostgreSQL is the production-grade engine a real deployment would use.
+- **Decision:** keep `sqlite:///./data/app.db` as the default. Make the code dialect-portable (no `sqlite_insert`, partial unique index declared for both dialects, dialect-aware connect args, `TRUNCATE … RESTART IDENTITY` on PostgreSQL resets). Add the `postgres` dependency group (`psycopg[binary]`) and `make test-postgres`, which runs the whole backend suite against a local PostgreSQL using template databases. PostgreSQL 17 was installed with Homebrew on the owner's machine for this.
+- **Consequences:** both engines run the identical 159-test suite (migrations from empty, constraints, imports, resets, workflow). The app does not need PostgreSQL to run the demo.
+
 ## 2. Canonical Design Brief (source of truth for names)
 
 ### 2.1 Repository layout
@@ -172,3 +177,7 @@ There are deliberately **no** endpoints that place orders, switch suppliers, pay
 | 2026-10-29 | Overdue in-transit shipments get ML component = 1.0 with note "observed, not predicted" and no factors | Their outcome is already known on the as-of date; showing a model probability would be in-sample and misleading | TSD §11 |
 | 2026-10-29 | Demo script step 4 reworded: the upstream-supplier evidence is read from screen rather than promised as "high-risk" | Rehearsal showed Harbor Polymer Works (the planted upstream) scores low (37.6) because no external events hit its region in the window; Onyx Components carries the upstream evidence instead. The seed was not re-tuned to force the story. | DEMO_SCRIPT §step 4 |
 | 2026-10-29 | Release candidate declared after `make verify` run 3 passed, clean install, and demo rehearsal | All 58 requirements Verified; 4 defects fixed in-gate (BLOCKERS D-01…D-04) | VERIFICATION_REPORT |
+| 2026-10-29 | Three independent code reviews (backend, frontend, integration) run; 2 High + 9 Medium backend, 3 High + 8 Medium frontend, 1 High integration findings fixed | Hardening pass requested by the owner; see BLOCKERS D-08…D-20 | `docs/SECURITY_FINDINGS.md`, `backend/tests/api/test_review_fixes.py` |
+| 2026-10-29 | Label-knowable date made label-independent (`expected + threshold + 1`) | Review M6: the previous rule let on-time rows enter training earlier than late rows (biasing base rates down) | TSD §9.1 |
+| 2026-10-29 | Dataset packs + `dataset_info` provenance table; active dataset drives the as-of date | Owner asked for loadable datasets; public DataCo (CC BY 4.0) converter added, USAID source offline | TSD §17, `datasets/README.md` |
+| 2026-10-29 | Model artifact SHA-256 and training threshold recorded in `model_versions.metadata` and checked before unpickling | Threat model claimed this control; it was missing (review M5/M7) | `app/ml/registry.py` |

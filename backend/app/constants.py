@@ -70,6 +70,7 @@ class Source(StrEnum):
     FIXTURE = "fixture"
     CSV_IMPORT = "csv_import"
     LIVE_WEATHER = "live_weather"
+    DATASET_PACK = "dataset_pack"
 
 
 class RelationType(StrEnum):

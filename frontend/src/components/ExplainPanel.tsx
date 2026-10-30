@@ -1,14 +1,17 @@
 import { Link } from 'react-router'
 import type { Assessment, Evidence } from '../api/types'
-import { dateOnly, dateTime, pct } from '../format'
+import { dateOnly, dateTime, prob, score } from '../format'
 import { ActionLabel, RiskBadge } from './common'
 
-const COMPONENT_LABELS: Record<string, string> = {
-  ml: 'Model probability',
-  anomaly: 'Anomalies (temperature / lead time)',
-  external: 'External events in region',
-  network: 'Upstream network (heuristic)',
-}
+type ComponentKey = keyof Assessment['components']
+
+// Only `ml` is a probability; the other three are heuristic 0–1 scores (M3).
+const COMPONENTS: { key: ComponentKey; label: string }[] = [
+  { key: 'ml', label: 'Model probability' },
+  { key: 'anomaly', label: 'Anomalies (temperature / lead time)' },
+  { key: 'external', label: 'External events in region' },
+  { key: 'network', label: 'Upstream network (heuristic)' },
+]
 
 export function anomalyShipmentId(refId: string): string | null {
   const m = /^ANM-[TL]-(.+?)(?:-\d{10})?$/.exec(refId)
@@ -47,7 +50,6 @@ function EvidenceItem({ e }: { e: Evidence }) {
 
 export function ExplainPanel({ assessment }: { assessment: Assessment }) {
   const a = assessment
-  const comps = a.components as unknown as Record<string, number>
   const maxContribution = Math.max(0.0001, ...a.factors.map((f) => Math.abs(f.contribution)))
   return (
     <div className="explain">
@@ -61,7 +63,7 @@ export function ExplainPanel({ assessment }: { assessment: Assessment }) {
         </div>
         <div>
           <div className="kpi-label">{a.observed_late ? 'Delivery status' : 'Estimated probability of delay'}</div>
-          <div className="explain-prob">{a.observed_late ? 'Already overdue' : pct(a.probability)}</div>
+          <div className="explain-prob">{a.observed_late ? 'Already overdue' : prob(a.probability)}</div>
           <p className="small muted">{a.probability_note}</p>
         </div>
         <div>
@@ -76,8 +78,8 @@ export function ExplainPanel({ assessment }: { assessment: Assessment }) {
 
       <h3>Signal components</h3>
       <ul className="components" aria-label="Signal components and weights">
-        {Object.entries(COMPONENT_LABELS).map(([key, label]) => {
-          const value = comps[key] ?? 0
+        {COMPONENTS.map(({ key, label }) => {
+          const value = a.components[key] ?? 0
           const weight = a.weights[key] ?? 0
           return (
             <li key={key}>
@@ -85,9 +87,17 @@ export function ExplainPanel({ assessment }: { assessment: Assessment }) {
                 {label} <span className="muted small">(weight {weight.toFixed(2)})</span>
               </span>
               <span className="meter" aria-hidden="true">
-                <span className="meter-fill" style={{ width: `${Math.round(value * 100)}%` }} />
+                <span className="meter-fill" style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` }} />
               </span>
-              <span className="comp-value">{pct(value)}</span>
+              <span className="comp-value">
+                {key === 'ml' ? (
+                  prob(value)
+                ) : (
+                  <>
+                    {score(value)} <span className="muted small">(score 0–1)</span>
+                  </>
+                )}
+              </span>
             </li>
           )
         })}
@@ -108,8 +118,8 @@ export function ExplainPanel({ assessment }: { assessment: Assessment }) {
                 {f.direction === 'increases' ? '↑' : '↓'}
               </span>
               <span className="factor-text">
-                <strong>{f.label}</strong>: {f.display_value} — {f.direction} estimated risk by{' '}
-                {(Math.abs(f.contribution) * 100).toFixed(1)} pts
+                <strong>{f.label}</strong>: {f.display_value} — {f.direction === 'increases' ? 'raises' : 'lowers'} the
+                estimated delay probability by ≈{(Math.abs(f.contribution) * 100).toFixed(1)} percentage points
               </span>
               <span className="meter meter-small" aria-hidden="true">
                 <span

@@ -5,7 +5,7 @@
 | Version | 1.0 |
 | Status | Living document — statuses reflect command evidence in `docs/VERIFICATION_REPORT.md` |
 | Owner | Shravani Vanapakula (maintained by Claude Code, integration-lead role) |
-| Last updated | 2026-10-29 (release candidate) |
+| Last updated | 2026-10-29 (release candidate + hardening pass) |
 
 **Status values:** Planned · In Progress · Verified (tests pass + evidence recorded) · Blocked · Deferred.
 Paths are relative to the repository root. Backend test IDs are encoded in test-function names (e.g. `test_t_api_010_…` ⇒ T-API-010). Frontend/E2E IDs are listed in §6.
@@ -40,7 +40,7 @@ Abbreviations: **BT** = `backend/tests`, **FE** = `frontend/src`, **E2E** = `fro
 | FR-012 Supplier network | Refs [7], [12] | ADR-007 | `backend/app/services/network.py`; `entities.py::get_network`; `FE/pages/Network.tsx` | T-UNIT-005; T-API-014 | 4 | Verified | BT pass |
 | FR-013 Explanation panel | Explainability | MLR-009; TSD §11 | `backend/app/ml/explain.py`; `views.py::assessment_out`; `FE/components/ExplainPanel.tsx` | T-ML-010; T-API-005 | 5 | Verified | BT pass |
 | FR-014 Alert generation | Prediction → response | TSD §11 | `scoring.py::_upsert_alerts` | T-API-009 | 7 | Verified | BT pass |
-| FR-015 Review workflow | Human-in-the-loop | PRD §12; TSD §6 transitions | `backend/app/services/alerts.py`; `api/alerts.py`; `FE/components/ReviewForm.tsx`, `FE/pages/AlertDetail.tsx` | T-UNIT-014; T-API-010/011; T-E2E-001 | 7 | Verified | BT pass |
+| FR-015 Review workflow | Human-in-the-loop | PRD §12; TSD §6 transitions | `backend/app/services/alerts.py` (effective-action rule, DB-level optimistic lock); `api/alerts.py`; `FE/components/ReviewForm.tsx`, `FE/pages/AlertDetail.tsx` | T-UNIT-014; T-API-010/011; `test_review_fixes.py` (H1, H2, M1); T-E2E-001 | 7 | Verified | BT pass |
 | FR-016 Audit history | Prove human review | SDD §11 | `backend/app/services/audit.py`; `api/alerts.py::list_audit` | T-API-012/013 | 8 | Verified | BT pass |
 | FR-017 CSV import | Data intake | ADR-013; TSD §8 | `backend/app/services/csv_import.py`; `data.py::import_shipments`; `FE/components/CsvUploadForm.tsx` | T-UNIT-006/007; T-API-018; T-SEC-007; T-E2E csv | 9 | Verified | BT pass |
 | FR-018 Sample data | Reproducible demo | DR-003 | `backend/app/seed/generator.py`; `backend/data/samples/*.csv` | T-UNIT-010; T-API-019 | 1, 9 | Verified | BT pass |
@@ -60,9 +60,9 @@ Abbreviations: **BT** = `backend/tests`, **FE** = `frontend/src`, **E2E** = `fro
 | NFR-003 Performance | TSD §12 | — | T-PERF-001/002 `backend/scripts/perf_check.py` | Verified | worst p95 83.2 ms; reset 1.19 s (VR) |
 | NFR-004 Reliability | SDD §13 | error envelope `main.py`; fallback `signals/service.py`; `FE/components/ErrorBoundary.tsx` | T-API-001/008/016/023; T-FE-SHELL (error boundary) | Verified | BT pass |
 | NFR-005 Maintainability | TSD §14 | ruff, mypy strict, ESLint, tsc | `make lint typecheck`; coverage ≥ 80 % | Verified | backend 97 % coverage |
-| NFR-006 Observability | SDD §11 | `backend/app/logging_config.py`; request-id middleware | T-UNIT-009 | Verified | BT pass |
+| NFR-006 Observability | SDD §11 | `backend/app/logging_config.py`; request-id middleware (logs before context reset; tracebacks) | T-UNIT-009; `test_m2_request_id_and_headers_on_500` | Verified | BT pass |
 | NFR-007 Privacy | THREAT_MODEL | synthetic data only; `confirm_synthetic` | T-UNIT-010; T-API-018/021 | Verified | BT pass |
-| NFR-008 Security | THREAT_MODEL | validation, limits, escaping, CSP/headers, CORS, persona checks | T-SEC-001…009; T-CON-003 | Verified | BT pass; pip-audit clean; secret scan 0 findings |
+| NFR-008 Security | THREAT_MODEL | validation, limits, escaping, CSP/headers, CORS, persona checks; artifact SHA-256 + threshold check before unpickling | T-SEC-001…009; T-CON-003; `test_m5_tampered_artifact_is_refused`, `test_m7_threshold_mismatch_is_refused` | Verified | BT pass; pip-audit clean; secret scan 0 findings |
 | NFR-009 Reproducibility | ADR-012 | fixed seed and as-of date | T-UNIT-011; T-ML-012; T-API-020 | Verified | BT pass |
 | NFR-010 Portability | ADR-002 | Makefile, uv, npm; no Docker | clean `make setup` | Verified | — |
 | NFR-011 Offline | ADR-010 | fixture provider default | T-API-023 (sockets blocked) | Verified | BT pass |
@@ -71,8 +71,8 @@ Abbreviations: **BT** = `backend/tests`, **FE** = `frontend/src`, **E2E** = `fro
 ## 4. Data Requirements
 | ID | Implementation | Tests | Status | Evidence |
 |---|---|---|---|---|
-| DR-001 Provenance | `models.py` `source`/`is_synthetic` columns; `csv_import.py` sets `csv_import` | T-API-021; T-UNIT-010 | Verified | BT pass |
-| DR-002 Schema & constraints | `backend/app/models.py`; `migrations/versions/0001_initial_schema.py` | T-API-022; `test_migration_matches_models` | Verified | BT pass |
+| DR-001 Provenance | `models.py` `source`/`is_synthetic` columns and `dataset_info` table; `services/dataset.py`; `csv_import.py` sets `csv_import` | T-API-021; T-UNIT-010; T-DATA-001…006 (`test_dataset_pack.py`); `test_meta_reports_active_dataset` | Verified | BT pass |
+| DR-002 Schema & constraints | `backend/app/models.py`; `migrations/versions/0001_initial_schema.py`, `0002_…py` | T-API-022; `test_migration_matches_models`; whole suite on PostgreSQL (`make test-postgres`) | Verified | BT pass |
 | DR-003 Data quality | `seed/generator.py` | T-UNIT-010/011 | Verified | base rate in [0.10, 0.35] asserted |
 | DR-004 CSV schema | `services/csv_import.py` | T-UNIT-006; T-API-018 | Verified | BT pass |
 | DR-005 Event fixture | `data/fixtures/external_events.json`; `scripts/build_fixture.py` | T-UNIT-012 | Verified | BT pass |
@@ -83,7 +83,7 @@ Abbreviations: **BT** = `backend/tests`, **FE** = `frontend/src`, **E2E** = `fro
 | ID | Implementation | Tests | Status | Evidence |
 |---|---|---|---|---|
 | MLR-001 Target/unit/horizon | `ml/features.py::labeled_shipments` (with censoring control) | T-ML-001 | Verified | BT pass |
-| MLR-002 Leakage controls | `ml/features.py` point-in-time stats | T-ML-002/003 | Verified | features from "world as of order date" identical |
+| MLR-002 Leakage controls | `ml/features.py` point-in-time stats; label-knowable date independent of the label (review M6) | T-ML-002/003; T-ML-001 | Verified | features from "world as of order date" identical |
 | MLR-003 Time split + embargo | `ml/train.py::time_split` | T-ML-004 | Verified | BT pass |
 | MLR-004 Baselines | `ml/train.py` (`baseline_dummy`, `baseline_supplier_history`) | T-ML-006 | Verified | BT pass |
 | MLR-005 Candidates | `ml/train.py::_candidates` | T-ML-005/006 | Verified | BT pass |
@@ -127,3 +127,6 @@ Playwright E2E (`frontend/e2e/*.spec.ts`, Chromium, 18 tests incl. per-page axe 
 
 ## 7. Final Status
 All 58 requirements are **Verified** at the release candidate (2026-10-29). Evidence: `docs/VERIFICATION_REPORT.md` (command log of `make verify`, perf check, clean install, demo rehearsal). Deferred scope (not requirements of this demo, recorded as Won't in PRD §14): LSTM/Transformer forecasters, NLP of news/social media, a trained GNN, production authentication, cloud deployment.
+
+## 8. Hardening pass (2026-10-29)
+Added after the release candidate at the owner's request. Backend: 26 new tests (`tests/api/test_review_fixes.py`, `tests/unit/test_dataset_pack.py`), 159 total, 95.8 % coverage; the same suite passes on PostgreSQL 17 (`make test-postgres`). Defects fixed are listed in `docs/BLOCKERS.md` D-08…D-20 and the plan's Phase 10. Frontend and E2E counts are in `docs/VERIFICATION_REPORT.md` §12.

@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import type { ShipmentListItem } from '../api/types'
 import { dateOnly, titleCase } from '../format'
-import { RiskBadge, SortableHeader, TableWrap } from './common'
+import { RiskBadge, SortableHeader, SyntheticTag, TableWrap } from './common'
 
 interface Props {
   items: ShipmentListItem[]
@@ -57,7 +57,7 @@ export function ShipmentTable({ items, caption, sort, showSupplier = true }: Pro
             <tr key={s.id}>
               <td>
                 <Link to={`/shipments/${s.id}`}>{s.id}</Link>
-                {s.source === 'csv_import' && <span className="tag">imported</span>}
+                {s.source === 'csv_import' && <span className="tag">imported</span>} {s.is_synthetic && <SyntheticTag />}
               </td>
               {showSupplier && (
                 <td>

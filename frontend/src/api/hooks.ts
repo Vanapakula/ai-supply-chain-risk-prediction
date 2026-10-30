@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export interface ApiState<T> {
+interface ApiState<T> {
   data: T | null
   error: unknown
   loading: boolean
@@ -17,6 +17,10 @@ interface Settled<T> {
  * Runs `loader` whenever `deps` change (and on reload). Loading is derived: the request is
  * "loading" until a result for the current key has settled. In-flight requests are aborted on
  * unmount or when deps change, so stale responses never overwrite newer ones.
+ *
+ * `data` keeps the last successful result while a newer request is in flight, so list pages can
+ * keep their table (and the focused sort/pagination control) on screen while they refresh.
+ * Detail pages that must not show another entity's data should gate on `loading`.
  */
 export function useApi<T>(loader: (signal: AbortSignal) => Promise<T>, deps: unknown[]): ApiState<T> {
   const [tick, setTick] = useState(0)

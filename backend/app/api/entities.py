@@ -23,7 +23,6 @@ Page = Annotated[int, Query(ge=1)]
 PageSize = Annotated[int, Query(ge=1, le=PAGE_SIZE_MAX)]
 BandQ = Literal["low", "medium", "high", "critical"]
 Order = Literal["asc", "desc"]
-_BAND_RANK = {None: -1, "low": 0, "medium": 1, "high": 2, "critical": 3}
 
 
 def _not_found(code: str, what: str) -> HTTPException:

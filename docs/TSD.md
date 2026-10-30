@@ -49,7 +49,7 @@ All are optional and have safe defaults. **No secrets are required.** `.env` is 
 | `EXTERNAL_SIGNALS_MODE` | `fixture` | `fixture` or `live` | live = Open-Meteo |
 | `EXTERNAL_TIMEOUT_SECONDS` | `3` | Live provider timeout | float > 0 |
 | `OPEN_METEO_BASE_URL` | `https://api.open-meteo.com/v1/forecast` | Live provider URL | Only used in live mode |
-| `ARTIFACTS_DIR` | `./artifacts` | Model + reports | Relative to `backend/` |
+| `ARTIFACTS_DIR` | `./artifacts` | Model + reports | Relative to `backend/`; the artifact's SHA-256 and training threshold are recorded in `model_versions.metadata` and checked before loading |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Dev-server origins | Comma list; never `*` |
 | `LOG_LEVEL` | `INFO` | Logging level | |
 | `MAX_UPLOAD_BYTES` | `1048576` | CSV size limit | |
@@ -183,18 +183,18 @@ Indexes: `ix_shipments_supplier_id`, `ix_shipments_status`, `ix_shipments_order_
 | 17 | GET `/signals/events` | any | `region?`, `since?` (date), `limit` (≤ 200) | `[ExternalEvent {id, event_date, end_date, region, region_name, event_type, severity, title, description, source_label, source, is_synthetic}]` | 422 |
 | 18 | GET `/signals/status` | any | — | `SignalStatus {mode, provider, status: "healthy"\|"degraded", fallback_active, simulated_outage, last_refresh_at, last_error\|null, event_count}` | — |
 | 19 | POST `/signals/refresh` | any persona except viewer | — | `SignalRefreshResult {status: SignalStatus, fetched, upserted}` | 403 |
-| 20 | GET `/model/current` | any | — | `ModelSummary {version, model_type, trained_at, seed, threshold, features: [str], split: SplitInfo, calibrated: bool}` | 404 `model_not_trained` |
+| 20 | GET `/model/current` | any | — | `ModelSummary {version, model_type, trained_at, seed, threshold, features: [str], split: SplitInfo, calibrated: bool}` | 404 `model_not_trained` (scoring paths use 503 for the same condition) |
 | 21 | GET `/model/evaluation` | any | — | `EvaluationReport` (§10.4) | 404 `evaluation_not_available` |
-| 22 | POST `/imports/shipments` | analyst, demo_admin | multipart: `file` (.csv), `confirm_synthetic` = "true"; query `dry_run` (bool) | `ImportResult {batch_id, dry_run, status, total_rows, accepted_rows, rejected_rows, errors: [RowError ≤ 200], errors_truncated: bool, rescored: bool}` | 403, 413 `file_too_large`, 415 `unsupported_file_type`, 422 `missing_columns` / `confirmation_required` / `empty_file` / `too_many_rows` |
+| 22 | POST `/imports/shipments` | analyst, demo_admin | multipart: `file` (.csv), `confirm_synthetic` = "true"; query `dry_run` (bool) | `ImportResult {batch_id, filename, dry_run, status, total_rows, accepted_rows, rejected_rows, errors: [RowError ≤ 200], errors_truncated: bool, rescored: bool}` | 403, 413 `file_too_large`, 415 `unsupported_file_type`, 422 `missing_columns` / `confirmation_required` / `empty_file` / `too_many_rows` |
 | 23 | GET `/imports/{batch_id}` | any | — | `ImportResult` | 404 |
 | 24 | GET `/imports/{batch_id}/errors.csv` | any | — | `text/csv` attachment, columns `row,column,value,message` (escaped) | 404 |
 | 25 | GET `/imports/template.csv` | any | — | `text/csv` header + 1 synthetic example row | — |
-| 26 | GET `/imports/samples/{name}` | any | name ∈ {valid, malformed} | `text/csv` | 404 |
+| 26 | GET `/imports/samples/{name}` | any | name ∈ {valid, malformed} | `text/csv` | 422 (name is an enum path parameter) |
 | 27 | POST `/admin/reset` | demo_admin | — | `ResetResult {as_of_date, suppliers, shipments, observations, events, assessments, alerts, model_version, duration_seconds}` | 403, 500 `reset_failed` |
 | 28 | POST `/admin/signals/outage` | demo_admin | `{enabled: bool}` | `SignalStatus` | 403 |
 
 **Shared schemas.**
-- `Assessment {id, entity_type, entity_id, assessed_at, as_of_date, horizon_days, horizon_label, probability, probability_note, risk_index, band, recommended_action, model_version, model_trained_at, components: {ml, anomaly, external, network} (0–1), weights, factors: [Factor {feature, label, display_value, contribution, direction: "increases"|"decreases"}], evidence: [Evidence {kind: event|anomaly|upstream|history, ref_id, summary, occurred_at?}], limitations: [str]}`.
+- `Assessment {id, entity_type, entity_id, assessed_at, as_of_date, horizon_days, horizon_label, probability, probability_note, observed_late, risk_index, band, recommended_action, model_version, model_trained_at, components: {ml, anomaly, external, network} (0–1), weights, factors: [Factor {feature, label, display_value, contribution, direction: "increases"|"decreases"}], evidence: [Evidence {kind: event|anomaly|upstream|history, ref_id, summary, occurred_at?}], limitations: [str]}`.
 - `BandCounts {low, medium, high, critical}`.
 - `WeeklyTrendPoint {week_start, delivered, delayed, delay_rate}`.
 - `NetworkNeighbor {id, name, tier, band, risk_index, relation_type, weight}`.
@@ -212,7 +212,7 @@ Indexes: `ix_shipments_supplier_id`, `ix_shipments_status`, `ix_shipments_order_
 - Resolving or dismissing an alert whose `action = escalate` requires risk_manager.
 - Dismissing a high/critical alert requires a `note`.
 - Setting `action = mitigate` requires a `note` (the human-written plan) and persona planner or risk_manager.
-- Every successful PATCH writes exactly one `alert.updated` audit event with `details = {changes: {field: [before, after]}, recommended_action}`, plus `alert.note_added` if a note was given.
+- Every successful PATCH that changes a field writes exactly one `alert.updated` audit event with `details = {changes: {field: [before, after]}, recommended_action}`; a note (alone or alongside) writes `alert.note_added`. Reopening a closed alert while another alert for the same entity is open/in review → 409 `active_alert_exists`. Optimistic locking is enforced in the database (`WHERE version = …`), not only in Python.
 
 **Prohibited operations (FR-023):** the contract test fails if any path or operationId contains: `order`, `purchase`, `switch`, `payment`, `pay`, `contract`, `deactivate`, `send`, `email`, `notify-supplier`. The words are checked as path segments and operationId tokens, so `order` inside the query parameter name `order` does not count.
 
@@ -243,7 +243,7 @@ Indexes: `ix_shipments_supplier_id`, `ix_shipments_status`, `ix_shipments_order_
 - A global `DisclaimerBanner` is shown on every route. A `SignalStatusBanner` is shown when `status = degraded`.
 
 ## 8. CSV Import Specification
-- **Header** (exact names, any order, case-sensitive): `shipment_id, supplier_id, origin_region, destination, product_category, transport_mode, order_date, expected_date, actual_date, status, quantity, is_cold_chain`. Unknown extra columns are ignored and reported once as a warning error with row 0.
+- **Header** (exact names, any order, case-sensitive): `shipment_id, supplier_id, origin_region, destination, product_category, transport_mode, order_date, expected_date, actual_date, status, quantity, is_cold_chain`. An optional `data_label` column is accepted and ignored. Other unknown columns are ignored and reported once as a warning error with row 0. A file the CSV parser cannot read → 422 `malformed_csv`.
 - **File-level checks:**
   - extension `.csv` (else 415);
   - size ≤ `MAX_UPLOAD_BYTES` (else 413);
@@ -300,8 +300,8 @@ All features for shipment *x* (supplier *s*, order date *d*) use only rows known
 - **Reference order** (supplier-level score, ADR-003): order date = as-of; transport mode = *s*'s modal mode; is_cold_chain = modal; quantity = median; planned lead time = baseline_lead_time_days.
 
 ### 9.1 Label availability and split embargo (added 2026-10-29)
-- **Right-censoring control:** a non-cancelled shipment is labelled only when its outcome is known on the as-of date — delivered (label from the delay), or still undelivered more than `DELAY_THRESHOLD_DAYS` after its expected date (label = late). Open shipments still inside their window are never labelled.
-- **Label-known date:** delivered on time → `actual_date`; late → `expected_date + threshold + 1`.
+- **Right-censoring control:** a non-cancelled shipment is labelled only when `expected_date + DELAY_THRESHOLD_DAYS + 1 ≤ as-of`; the label is then taken from `actual_date` if delivered, else late. Open shipments still inside their window are never labelled.
+- **Label-knowable date (label-independent):** `expected_date + threshold + 1` for every shipment — the first day on which either outcome is certain. A shipment is labelled only once that date has passed, and the same date drives the split embargo (changed 2026-10-29 after review: using `actual_date` for on-time shipments made on-time rows visible earlier than late ones).
 - **Embargo:** a training row is used only if its label-known date is before the validation start; a validation row only if known before the test start. This prevents training on outcomes that would not yet have been visible.
 - **Overdue open shipments** are not scored by the model (their outcome is already observed). Their ML component is 1.0 with the note "observed, not predicted" and no factors.
 
@@ -345,7 +345,7 @@ numpy `default_rng(SEED)` for data. `random_state=SEED` for every sklearn estima
 ## 11. Risk Fusion, Thresholds, Explainability
 - **Components** (all 0–1):
   - `ml` = calibrated probability.
-  - `anomaly` = max anomaly severity for the entity within the last 14 days to as-of (supplier: across its open shipments; also lead-time anomalies within 30 days).
+  - `anomaly` = max severity of any anomaly (temperature or lead time) attributed to the entity in the last 30 days to as-of; for shipments only anomalies from the last 14 days count (as built; earlier text described a 14-day temperature window).
   - `external` = max severity / 5 of events in the entity's region with event_date ≤ as-of and (end_date ≥ as-of − 14 or event_date ≥ as-of − 14).
   - `network` = max over upstream *u* within 2 hops of decay^(hops−1) · weight(path) · own(u), where own(u) = (0.55·ml_u + 0.15·anomaly_u + 0.15·external_u)/0.85, decay = 0.6, and weight(path) is the product of edge weights. For shipments, the supplier's network component is used.
 - **Index** = round(100 · Σ wᵢ·componentᵢ, 1).
@@ -358,7 +358,7 @@ numpy `default_rng(SEED)` for data. `random_state=SEED` for every sklearn estima
 - **Limitations** (per assessment): synthetic data; the index is not a probability; occlusion attributions are approximate; the network score is a heuristic.
 
 ## 12. Caching, Performance Budgets, Logging, Health
-- **Caching:** the loaded model is cached in process (reloaded after reset). Anomaly detection runs per request on at most a 180-day window. Network scores are computed during scoring and stored in assessment components.
+- **Caching:** the loaded model is cached in process (reloaded after reset). Anomaly detection runs per request; `/anomalies` accepts `days` ≤ 365 (shipment detail uses 365, supplier detail 90). Network scores are computed during scoring and stored in assessment components.
 - **Budgets (NFR-003):** p95 < 300 ms for list/detail endpoints on seed data; reset < 60 s; frontend JS bundle < 400 KB gzip.
 - **Logging:** JSON lines `{ts, level, logger, msg, request_id, method, path, status, duration_ms}`. Domain events are logged with ids only. CSV contents and note bodies are never logged.
 - **Health:** `/api/health` is always 200 while the process is up. `/api/ready` checks `SELECT 1`, the active model loadable, and the signal provider status (degraded still counts as ready).
@@ -419,3 +419,17 @@ Any failure fails the gate.
 | Stale alert edit | version mismatch | 409 with current version; UI offers reload | reload and reapply |
 | Invalid config | startup validation | process exits with a clear message | fix `.env` |
 | Frontend dist missing | `SERVE_FRONTEND` and no dist | `/` returns a JSON hint to run `make build` | `make build` |
+
+## 17. Dataset Packs and Provenance (added 2026-10-29)
+The synthetic seed is one *dataset*; any other dataset can be loaded as a **pack** without code changes. The active dataset is recorded in `dataset_info` (name, source label, licence, `is_synthetic`, as-of date, counts) and exposed by `GET /api/meta` as `dataset`; `data_mode` is `dataset_pack` when the active dataset is not synthetic, and the disclaimer text adapts. **The active dataset's as-of date drives every "today" calculation** (`services/dataset.py::effective_settings`, wired through `api/deps.py::SettingsDep`); `POST /api/admin/reset` always returns to the synthetic seed with the base as-of date.
+
+| File | Columns / shape |
+|---|---|
+| `manifest.json` | `name`, `source_label`, `license`, `is_synthetic` (bool), `as_of_date` (YYYY-MM-DD), optional `delay_threshold_days` (0–30; overrides `DELAY_THRESHOLD_DAYS` while the pack is active — the model records the threshold it was trained with and refuses a mismatch), `attribution`, `notes` |
+| `suppliers.csv` | `id,name,tier,country,region,category,criticality,baseline_lead_time_days` |
+| `shipments.csv` | same header as the CSV import (§8); `product_category` and region codes are free short codes |
+| `relationships.csv` (optional) | `source_supplier_id,target_supplier_id,relation_type,weight` |
+| `observations.csv` (optional) | `shipment_id,supplier_id,observed_at,metric,value` |
+| `events.json` (optional) | `{"events": [{id, event_date, end_date, region, event_type, severity, title, description, source_label}]}` |
+
+Validation is row-level and all-or-nothing (`services/dataset.py::validate_pack`); loading writes rows with `source = 'dataset_pack'` and the manifest's `is_synthetic`. Commands (from `backend/`): `uv run python -m scripts.load_dataset <pack> [--check|--no-train]`, `uv run python -m scripts.export_dataset <out> --seed N` (synthetic packs), `uv run python -m scripts.convert_dataco <DataCoSupplyChainDataset.csv> <out>` (public DataCo dataset, CC BY 4.0 — see `datasets/README.md`). Shipped packs live in `datasets/`.

@@ -53,3 +53,20 @@ Defects found and fixed during the Phase 9 gate (bounded repair, one cycle each)
 - D-05 (Medium, found by the plan audit): no React error boundary existed, so a render error in one page would blank the whole app. Added `frontend/src/components/ErrorBoundary.tsx` (per-route `errorElement` keeps the shell; app-level class boundary as last resort) with a unit test.
 - D-06 (Low): nothing tested that the backend serves the built SPA, static assets, HEAD, or blocks path traversal. Added `backend/tests/api/test_static.py` (T-API-024, 4 tests).
 - D-07 (Low, docs): `docs/SECURITY_FINDINGS.md` was planned for every phase gate but never written; written retrospectively from the scans and tests that did run.
+
+## Hardening pass (2026-10-29, after the first release candidate)
+Defects found by three read-only reviews and fixed in the same session (all have regression tests in `backend/tests/api/test_review_fixes.py` unless noted):
+- D-08 (High): an analyst could escalate **and** resolve an alert in one save, and could change an escalated alert back to "flag" and then close it — bypassing the risk-manager rule. Fixed in `services/alerts.py` (effective action; closed/escalated alerts are the risk manager's).
+- D-09 (High): optimistic locking was Python-only; two concurrent writers both succeeded. Fixed with SQLAlchemy `version_id_col` (database `WHERE version = …`), `StaleDataError` → 409.
+- D-10 (Medium): reopening a closed alert while a newer alert was open for the same entity hit the partial unique index → 500. Now 409 `active_alert_exists`.
+- D-11 (Medium): access logs had `request_id: null`; 500 responses lacked `X-Request-ID`/CSP headers and tracebacks were not logged. Middleware now logs before resetting the context and builds the 500 itself.
+- D-12 (Medium): OpenAPI documented FastAPI's default 422 body; the real body is the error envelope. Declared at router level; 401 declared everywhere.
+- D-13 (Medium): 404/405 from routing skipped the envelope. Handler registered for Starlette's `HTTPException`.
+- D-14 (Medium): the threat model claimed the model artifact's SHA-256 was checked before loading; it was not. Hash + training threshold now recorded in `model_versions.metadata` and verified before `joblib.load`.
+- D-15 (Medium, ML validity): the label-knowable date depended on the label itself. Now `expected + threshold + 1` for every shipment (model version changed accordingly).
+- D-16 (Medium): the CSV import endpoint was `async` but did blocking work on the event loop; now a sync handler with an early `Content-Length` check. Rejected-row count no longer capped by the 1,000-error cap.
+- D-17 (Low): malformed CSV → 500; now 422 `malformed_csv`. Corrupt evaluation report → 404. `/ready` no longer blames the database for a model failure. Artifacts written atomically.
+- D-18 (Low): forecast backtest scored forward-filled gaps; now only observed weeks. Network propagation keeps the best path, not the first found.
+- D-19 (Low): `/health` and `/ready` required a valid persona header; now exempt. `X-Demo-User: viewer` accepted.
+- D-20 (Dead code): unused constants, handlers, fields and duplicated helpers removed (backend); frontend dead exports/types removed by the frontend pass.
+- Frontend defects (H1 focus loss on sort/paging, H2 false "Saved" after persona switch, H3 off-canvas axis labels, M1–M8, L1–L13) — see the frontend section of `docs/VERIFICATION_REPORT.md` once the frontend pass is verified.

@@ -154,7 +154,9 @@ class ExternalEvent(Base):
         CheckConstraint(_in("event_type", EventType), name="ck_events_type"),
         CheckConstraint("severity BETWEEN 1 AND 5", name="ck_events_severity"),
         CheckConstraint("end_date IS NULL OR end_date >= event_date", name="ck_events_end"),
-        CheckConstraint("source IN ('fixture', 'live_weather')", name="ck_events_source"),
+        CheckConstraint(
+            "source IN ('fixture', 'live_weather', 'dataset_pack')", name="ck_events_source"
+        ),
         Index("ix_events_region_date", "region", "event_date"),
     )
 
@@ -239,6 +241,7 @@ class Alert(Base):
             "entity_id",
             unique=True,
             sqlite_where=text("status IN ('open', 'in_review')"),
+            postgresql_where=text("status IN ('open', 'in_review')"),
         ),
         Index("ix_alerts_status", "status"),
     )
@@ -258,6 +261,12 @@ class Alert(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
     updated_at: Mapped[datetime] = mapped_column(DateTime)
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+    # The UPDATE carries "WHERE version = <loaded>"; a lost update raises StaleDataError (FR-015).
+    __mapper_args__ = {  # noqa: RUF012 — SQLAlchemy declarative config, not mutable state
+        "version_id_col": version,
+        "version_id_generator": False,
+    }
 
 
 class AlertNote(Base):
@@ -300,7 +309,25 @@ class ModelVersion(Base):
     metadata_json: Mapped[dict[str, Any]] = mapped_column("metadata", JSON)
 
 
+class DatasetInfo(Base):
+    """Which dataset is loaded: the synthetic seed or an external pack (provenance, DR-001)."""
+
+    __tablename__ = "dataset_info"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(120))
+    source_label: Mapped[str] = mapped_column(String(200))
+    license: Mapped[str] = mapped_column(String(120))
+    is_synthetic: Mapped[bool] = mapped_column(Boolean)
+    as_of_date: Mapped[date] = mapped_column(Date)
+    delay_threshold_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime)
+    counts: Mapped[dict[str, Any]] = mapped_column(JSON)
+    is_active: Mapped[bool] = mapped_column(Boolean)
+
+
 ALL_TABLES_DELETE_ORDER = (
+    DatasetInfo,
     AuditEvent,
     AlertNote,
     Alert,

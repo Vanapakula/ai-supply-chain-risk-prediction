@@ -1,12 +1,20 @@
 import { render, type RenderResult } from '@testing-library/react'
 import axe from 'axe-core'
 import type { ReactElement } from 'react'
-import { MemoryRouter } from 'react-router'
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router'
 import { vi } from 'vitest'
 import type { AlertDetail, Assessment, Meta } from '../api/types'
+import { routes } from '../App'
+import { AppProvider } from '../context'
 
 export function renderWithRouter(ui: ReactElement, route = '/'): RenderResult {
   return render(<MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>)
+}
+
+/** The real route table + shell (persona switcher, disclaimer) at `path`. */
+export function renderApp(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  return { router, ...render(<AppProvider><RouterProvider router={router} /></AppProvider>) }
 }
 
 /** axe-core in jsdom; colour contrast cannot be computed in jsdom so it is checked in Playwright instead. */
@@ -15,9 +23,10 @@ export async function seriousViolations(container: Element): Promise<string[]> {
   return result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.help}`)
 }
 
-type Handler = (url: string, init?: RequestInit) => { status?: number; body: unknown }
+type Reply = { status?: number; body: unknown }
+type Handler = (url: string, init?: RequestInit) => Reply | Promise<Reply>
 
-/** Replace global fetch with a router of URL-prefix handlers. Returns the spy. */
+/** Replace global fetch with a router of URL-prefix handlers (sync or async). Returns the spy. */
 export function mockFetch(handlers: Record<string, Handler | unknown>) {
   const spy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
@@ -26,7 +35,8 @@ export function mockFetch(handlers: Record<string, Handler | unknown>) {
       .find((k) => url.startsWith(k))
     if (!key) return new Response(JSON.stringify({ detail: 'not mocked', code: 'not_found', request_id: 't' }), { status: 404 })
     const h = handlers[key]
-    const res = typeof h === 'function' ? (h as Handler)(url, init) : { status: 200, body: h }
+    const res = typeof h === 'function' ? await (h as Handler)(url, init) : { status: 200, body: h }
+    if (init?.signal?.aborted) throw new DOMException('aborted', 'AbortError')
     return new Response(JSON.stringify(res.body), { status: res.status ?? 200, headers: { 'Content-Type': 'application/json' } })
   })
   vi.stubGlobal('fetch', spy)
@@ -37,6 +47,16 @@ export const meta: Meta = {
   app_name: 'AI Supply Chain Risk Prediction (capstone demo)',
   as_of_date: '2026-09-30',
   data_mode: 'synthetic',
+  dataset: {
+    name: 'Synthetic seed (seed 42)',
+    source_label: 'Deterministic synthetic generator — backend/app/seed/generator.py',
+    license: 'Synthetic; no licence restrictions',
+    is_synthetic: true,
+    as_of_date: '2026-09-30',
+    loaded_at: '2026-10-30T03:00:00',
+    counts: { suppliers: 32, shipments: 3000 },
+    delay_threshold_days: null,
+  },
   disclaimer: 'Synthetic demo data · Educational decision support · No autonomous actions — every response is decided by a person.',
   model: null,
   signals: {

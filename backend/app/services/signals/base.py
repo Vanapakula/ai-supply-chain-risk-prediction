@@ -28,7 +28,6 @@ class SignalEvent:
 
 class SignalProvider(Protocol):
     name: str
-    mode: str
 
     def fetch_events(self, as_of: date) -> list[SignalEvent]:
         """Return events known on or before ``as_of``. Raise SignalProviderError on failure."""

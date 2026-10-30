@@ -18,7 +18,7 @@ import type {
   SupplierDetail,
   SupplierPage,
   SupplierTrend,
-  AnomalyOut,
+  ErrorItem,
 } from './types'
 
 /** Persona used for the X-Demo-User header. Set by PersonaProvider. */
@@ -27,17 +27,11 @@ export function setApiPersona(persona: string): void {
   currentPersona = persona
 }
 
-export interface ApiErrorItem {
-  loc: (string | number)[]
-  msg: string
-  type: string
-}
-
 export class ApiError extends Error {
   status: number
   code: string
   requestId: string | null
-  errors: ApiErrorItem[]
+  errors: ErrorItem[]
   currentVersion: number | null
 
   constructor(
@@ -45,7 +39,7 @@ export class ApiError extends Error {
     message: string,
     code: string,
     requestId: string | null = null,
-    errors: ApiErrorItem[] = [],
+    errors: ErrorItem[] = [],
     currentVersion: number | null = null,
   ) {
     super(message)
@@ -96,7 +90,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}, signal?:
       typeof body.detail === 'string' ? body.detail : `Request failed (${response.status}).`,
       typeof body.code === 'string' ? body.code : 'error',
       typeof body.request_id === 'string' ? body.request_id : null,
-      Array.isArray(body.errors) ? (body.errors as ApiErrorItem[]) : [],
+      Array.isArray(body.errors) ? (body.errors as ErrorItem[]) : [],
       typeof body.current_version === 'number' ? body.current_version : null,
     )
   }
@@ -119,7 +113,6 @@ export const api = {
   alert: (id: string | number) => get<AlertDetail>(`/api/alerts/${encodeURIComponent(String(id))}`),
   audit: (q: Query) => get<AuditPage>('/api/audit', q),
   network: () => get<NetworkGraph>('/api/network'),
-  anomalies: (q: Query) => get<AnomalyOut[]>('/api/anomalies', q),
   events: (q: Query) => get<ExternalEventOut[]>('/api/signals/events', q),
   signalStatus: () => get<SignalStatus>('/api/signals/status'),
   evaluation: () => get<ModelReport>('/api/model/evaluation'),
@@ -143,10 +136,19 @@ export const api = {
   },
 }
 
+/** Up to three field-level problems from a 422 envelope, e.g. "page: Input should be ≥ 1". */
+function fieldErrors(err: ApiError): string {
+  const items = err.errors.slice(0, 3).map((e) => `${e.loc.at(-1) ?? 'request'}: ${e.msg}`)
+  if (items.length === 0) return ''
+  const more = err.errors.length > 3 ? ` (+${err.errors.length - 3} more)` : ''
+  return ` ${items.join('; ')}${more}.`
+}
+
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 401) return 'Unknown demo persona. Choose a persona from the menu.'
     if (err.status === 403) return `Not allowed for your role: ${err.message}`
+    if (err.status === 422) return `${err.message}${fieldErrors(err)}`
     return err.message
   }
   if (err instanceof Error) return err.message

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.constants import AlertStatus, Band, Persona, ReviewAction
@@ -29,12 +30,24 @@ class WorkflowError(Exception):
         self.status_code, self.code, self.detail, self.extra = status_code, code, detail, extra
 
 
-def allowed_actions(persona: str) -> list[str]:
+def allowed_actions(persona: str, alert: Alert | None = None) -> list[str]:
+    """Actions this persona may set. Closed alerts and escalated alerts are the risk manager's."""
     if persona not in REVIEWERS:
+        return []
+    if (
+        alert is not None
+        and persona != Persona.RISK_MANAGER
+        and (alert.status in CLOSED or alert.action == ReviewAction.ESCALATE)
+    ):
         return []
     return [
         a.value for a in ReviewAction if a != ReviewAction.MITIGATE or persona in MITIGATE_ROLES
     ]
+
+
+def closing_allowed(effective_action: str | None, persona: str) -> bool:
+    """Only a risk manager resolves or dismisses an alert whose (new or old) action is escalate."""
+    return effective_action != ReviewAction.ESCALATE or persona == Persona.RISK_MANAGER
 
 
 def allowed_transitions(alert: Alert, persona: str) -> list[str]:
@@ -44,11 +57,7 @@ def allowed_transitions(alert: Alert, persona: str) -> list[str]:
     for target in sorted(BASE_TRANSITIONS[alert.status]):
         if alert.status in CLOSED and persona != Persona.RISK_MANAGER:
             continue  # only a risk manager reopens
-        if (
-            target in CLOSED
-            and alert.action == ReviewAction.ESCALATE
-            and persona != Persona.RISK_MANAGER
-        ):
+        if target in CLOSED and not closing_allowed(alert.action, persona):
             continue  # escalated alerts are closed by the risk manager
         out.append(target)
     return out
@@ -80,8 +89,9 @@ def apply_review(
         )
     note = (change.note or "").strip() or None
     changes: dict[str, list[Any]] = {}
+    effective_action = change.action if change.action is not None else alert.action
     if change.action is not None and change.action != alert.action:
-        if change.action not in allowed_actions(persona):
+        if change.action not in allowed_actions(persona, alert):
             raise WorkflowError(
                 403, "forbidden", f"Your role cannot set the action '{change.action}'."
             )
@@ -99,8 +109,25 @@ def apply_review(
                 "invalid_transition",
                 f"Cannot move an alert from {alert.status} to {change.status}.",
             )
-        if change.status not in allowed_transitions(alert, persona):
+        if change.status not in allowed_transitions(alert, persona) or (
+            change.status in CLOSED and not closing_allowed(effective_action, persona)
+        ):
             raise WorkflowError(403, "forbidden", "Your role cannot make this status change.")
+        if change.status in ACTIVE and alert.status in CLOSED:
+            other = session.scalars(
+                select(Alert).where(
+                    Alert.entity_type == alert.entity_type,
+                    Alert.entity_id == alert.entity_id,
+                    Alert.status.in_(tuple(ACTIVE)),
+                    Alert.id != alert.id,
+                )
+            ).first()
+            if other is not None:
+                raise WorkflowError(
+                    409,
+                    "active_alert_exists",
+                    f"Alert {other.id} is already open for this entity; review that one instead.",
+                )
         if (
             change.status == AlertStatus.DISMISSED
             and alert.band in {Band.HIGH, Band.CRITICAL}
@@ -111,11 +138,7 @@ def apply_review(
             )
         changes["status"] = [alert.status, change.status]
     if change.owner_set and change.owner != alert.owner:
-        if change.owner is not None and change.owner not in REVIEWERS:
-            raise WorkflowError(
-                422, "invalid_owner", "Owner must be a planner, analyst or risk manager."
-            )
-        changes["owner"] = [alert.owner, change.owner]
+        changes["owner"] = [alert.owner, change.owner]  # values are restricted by the schema
     if not changes and note is None:
         raise WorkflowError(422, "no_changes", "Nothing to update.")
 

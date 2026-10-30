@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import date
+from pathlib import Path
 from typing import Any
 
 import joblib
@@ -161,6 +163,12 @@ def _round(obj: Any) -> Any:
     return obj
 
 
+def _write_atomic(path: Path, text: str) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(text + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
 @dataclass
 class TrainResult:
     version: str
@@ -225,7 +233,7 @@ def train_and_register(session: Session, settings: Settings) -> TrainResult:
 
     dataset_hash = _dataset_hash(X, y, seed)
     version = f"v{as_of:%Y%m%d}-{dataset_hash[:8]}"
-    trained_at = datetime.now(UTC).replace(tzinfo=None, microsecond=0)
+    trained_at = audit.now_utc()
     supplier_ids = sorted(s.id for s in session.query(Supplier).all())
     report: dict[str, Any] = {
         "model_version": version,
@@ -277,10 +285,10 @@ def train_and_register(session: Session, settings: Settings) -> TrainResult:
             "feature_names": list(FEATURE_NAMES),
             "reference_values": reference_values(Xtr),
             "threshold": threshold,
-            "champion": champion,
         },
         out_dir / registry.ARTIFACT_NAME,
     )
+    artifact_sha256 = hashlib.sha256((out_dir / registry.ARTIFACT_NAME).read_bytes()).hexdigest()
     metadata = {
         k: report[k]
         for k in (
@@ -296,10 +304,10 @@ def train_and_register(session: Session, settings: Settings) -> TrainResult:
     }
     metadata["trained_at"] = trained_at.isoformat()
     metadata["calibrated"] = True
-    (out_dir / registry.METADATA_NAME).write_text(
-        json.dumps(metadata, indent=2, sort_keys=True) + "\n"
-    )
-    (out_dir / registry.REPORT_NAME).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    metadata["artifact_sha256"] = artifact_sha256
+    metadata["delay_threshold_days"] = thr
+    _write_atomic(out_dir / registry.METADATA_NAME, json.dumps(metadata, indent=2, sort_keys=True))
+    _write_atomic(out_dir / registry.REPORT_NAME, json.dumps(report, indent=2, sort_keys=True))
 
     session.execute(update(ModelVersion).values(is_active=False))
     existing = session.get(ModelVersion, version)

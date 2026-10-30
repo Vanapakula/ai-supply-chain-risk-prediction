@@ -1,10 +1,12 @@
 import { NavLink, Outlet } from 'react-router'
 import type { PersonaId } from '../api/types'
-import { useApp } from '../context'
+import { useApp, useProvenance } from '../context'
+import { FALLBACK_PERSONAS, isPersonaId } from '../domain'
 import { dateOnly } from '../format'
+import { PAGE_TITLE_ID } from './RouteAnnouncer'
 
-export const FALLBACK_DISCLAIMER =
-  'Synthetic demo data · Educational decision support · No autonomous actions — every response is decided by a person.'
+// Shown until /api/meta answers; the server's disclaimer adapts to the active dataset.
+const FALLBACK_DISCLAIMER = 'Educational decision support · No autonomous actions — every response is decided by a person.'
 
 const NAV = [
   { to: '/', label: 'Dashboard', end: true },
@@ -18,7 +20,7 @@ const NAV = [
   { to: '/about', label: 'About' },
 ]
 
-export function DisclaimerBanner() {
+function DisclaimerBanner() {
   const { meta } = useApp()
   return (
     <div className="disclaimer" role="note" aria-label="Disclaimer">
@@ -27,7 +29,7 @@ export function DisclaimerBanner() {
   )
 }
 
-export function SignalStatusBanner() {
+function SignalStatusBanner() {
   const { meta } = useApp()
   if (!meta || meta.signals.status !== 'degraded') return null
   return (
@@ -43,12 +45,8 @@ function PersonaSwitcher() {
   const { persona, setPersona, meta } = useApp()
   const options: { id: PersonaId; label: string }[] = [
     { id: 'viewer', label: 'Viewer (read-only)' },
-    ...(meta?.personas ?? [
-      { id: 'planner', label: 'Planner' },
-      { id: 'analyst', label: 'Analyst' },
-      { id: 'risk_manager', label: 'Risk manager' },
-      { id: 'demo_admin', label: 'Demo admin' },
-    ]).map((p) => ({ id: p.id as PersonaId, label: p.label })),
+    ...(meta?.personas.filter((p) => isPersonaId(p.id)).map((p) => ({ id: p.id as PersonaId, label: p.label })) ??
+      FALLBACK_PERSONAS),
   ]
   return (
     <div className="persona">
@@ -65,8 +63,21 @@ function PersonaSwitcher() {
   )
 }
 
+function DataAttribution() {
+  const { dataset, isSynthetic } = useProvenance()
+  if (!dataset) return null
+  return (
+    <p className="data-attribution">
+      Data: <strong>{dataset.name}</strong>
+      {isSynthetic ? ' (synthetic)' : ''} — {dataset.source_label}. Licence: {dataset.license}. As of{' '}
+      {dateOnly(dataset.as_of_date)}.
+    </p>
+  )
+}
+
 export function Layout() {
   const { meta, metaError } = useApp()
+  const { isSynthetic } = useProvenance()
   return (
     <>
       <a className="skip-link" href="#main">
@@ -80,6 +91,7 @@ export function Layout() {
             <div className="brand-title">Supply Chain Risk</div>
             <div className="brand-sub">
               As of {meta ? dateOnly(meta.as_of_date) : '…'} · model {meta?.model?.version ?? 'not trained'}
+              {meta?.dataset ? ` · ${meta.dataset.name}` : ''}
             </div>
           </div>
         </div>
@@ -102,14 +114,16 @@ export function Layout() {
           Cannot reach the backend API. Start it with <code>make run</code> (or <code>make dev</code>).
         </div>
       ) : null}
-      <main id="main" tabIndex={-1}>
+      <main id="main" tabIndex={-1} aria-labelledby={PAGE_TITLE_ID}>
         <Outlet />
       </main>
       <footer className="site-footer">
         <p>
-          AI Supply Chain Risk Prediction — CS 687 capstone demo by Shravani Vanapakula. Synthetic data only; outputs
-          are advisory and never place orders, switch suppliers or take procurement actions.
+          AI Supply Chain Risk Prediction — CS 687 capstone demo by Shravani Vanapakula.{' '}
+          {meta && isSynthetic ? 'Synthetic data only; outputs' : 'Outputs'} are advisory and never place
+          orders, switch suppliers or take procurement actions.
         </p>
+        <DataAttribution />
       </footer>
     </>
   )

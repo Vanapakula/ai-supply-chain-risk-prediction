@@ -5,17 +5,19 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Awaitable, Callable
+from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app import schemas
 from app.api import alerts, data, entities, system
 from app.config import BACKEND_DIR, get_settings
 from app.logging_config import configure_logging, new_request_id, request_id_var
-from app.ml.registry import ModelNotAvailableError
 from app.security import current_user
 
 log = logging.getLogger("scrisk.http")
@@ -77,30 +79,36 @@ def create_app() -> FastAPI:
         token = request_id_var.set(rid)
         start = time.perf_counter()
         try:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception:
+                log.exception(
+                    "unhandled error", extra={"method": request.method, "path": request.url.path}
+                )
+                response = _error(request, 500, "Unexpected server error.", "internal_error")
+            duration = round((time.perf_counter() - start) * 1000, 1)
+            if settings.app_env != "test":
+                log.info(
+                    "request",
+                    extra={
+                        "method": request.method,
+                        "path": request.url.path,
+                        "status": response.status_code,
+                        "duration_ms": duration,
+                    },
+                )
         finally:
             request_id_var.reset(token)
-        duration = round((time.perf_counter() - start) * 1000, 1)
         response.headers["X-Request-ID"] = rid
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["X-Frame-Options"] = "DENY"
         if not request.url.path.startswith(("/docs", "/redoc")):
             response.headers["Content-Security-Policy"] = CSP
-        if settings.app_env != "test":
-            log.info(
-                "request",
-                extra={
-                    "method": request.method,
-                    "path": request.url.path,
-                    "status": response.status_code,
-                    "duration_ms": duration,
-                },
-            )
         return response
 
-    @app.exception_handler(HTTPException)
-    async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         headers = dict(exc.headers or {})
         code = headers.pop("X-Error-Code", STATUS_CODES.get(exc.status_code, "error"))
         current = headers.pop("X-Current-Version", None)
@@ -126,18 +134,16 @@ def create_app() -> FastAPI:
         ]
         return _error(request, 422, "Validation failed.", "validation_error", errors=errors)
 
-    @app.exception_handler(ModelNotAvailableError)
-    async def model_missing(request: Request, exc: ModelNotAvailableError) -> JSONResponse:
-        return _error(request, 503, str(exc), "model_not_trained")
-
-    @app.exception_handler(Exception)
-    async def unhandled(request: Request, exc: Exception) -> JSONResponse:
-        log.exception("unhandled error", extra={"path": request.url.path})
-        return _error(request, 500, "Unexpected server error.", "internal_error")
-
     # Every API route validates the persona header (unknown persona → 401, FR-021).
+    error_responses: dict[int | str, dict[str, Any]] = {
+        401: {"model": schemas.ErrorResponse},
+        422: {"model": schemas.ErrorResponse},
+    }
+    app.include_router(system.ops_router)  # /health and /ready need no persona (FR-022)
     for module in (system, entities, alerts, data):
-        app.include_router(module.router, dependencies=[Depends(current_user)])
+        app.include_router(
+            module.router, dependencies=[Depends(current_user)], responses=error_responses
+        )
 
     if settings.serve_frontend:
         _mount_frontend(app)

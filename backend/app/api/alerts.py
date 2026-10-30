@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from app import schemas, views
 from app.api.deps import PAGE_SIZE_MAX, RequestIdDep, SessionDep, UserDep
@@ -53,7 +54,7 @@ def _detail(session: Session, alert: Alert, persona: str) -> schemas.AlertDetail
         notes=[schemas.NoteOut.model_validate(n) for n in notes],
         audit=[schemas.AuditEventOut.model_validate(a) for a in audit],
         allowed_transitions=workflow.allowed_transitions(alert, persona),
-        allowed_actions=workflow.allowed_actions(persona),
+        allowed_actions=workflow.allowed_actions(persona, alert),
     )
 
 
@@ -139,10 +140,17 @@ def review_alert(
     )
     try:
         workflow.apply_review(session, alert, change, user.persona, rid)
+        session.commit()
     except workflow.WorkflowError as err:
         session.rollback()
         raise _raise(err) from err
-    session.commit()
+    except StaleDataError as err:
+        session.rollback()
+        raise HTTPException(
+            409,
+            "This alert was changed by someone else. Reload it and apply your change again.",
+            headers={"X-Error-Code": "version_conflict"},
+        ) from err
     return _detail(session, alert, user.persona)
 
 
@@ -159,10 +167,17 @@ def add_note(
     alert = _get_alert(session, alert_id)
     try:
         note = workflow.add_note(session, alert, body.body, user.persona, rid)
+        session.commit()
     except workflow.WorkflowError as err:
         session.rollback()
         raise _raise(err) from err
-    session.commit()
+    except StaleDataError as err:
+        session.rollback()
+        raise HTTPException(
+            409,
+            "This alert was changed by someone else. Reload it and try again.",
+            headers={"X-Error-Code": "version_conflict"},
+        ) from err
     return schemas.NoteOut.model_validate(note)
 
 

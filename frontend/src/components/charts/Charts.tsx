@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
+import { TableWrap } from '../common'
 
-export interface TableData {
+interface TableData {
   columns: string[]
   rows: (string | number)[][]
 }
@@ -13,7 +14,7 @@ interface FigureProps {
 }
 
 /** Every chart: <figure> + caption + "View data table" alternative (NFR-002). */
-export function ChartFigure({ title, description, table, children }: FigureProps) {
+function ChartFigure({ title, description, table, children }: FigureProps) {
   return (
     <figure className="chart">
       <figcaption>
@@ -23,7 +24,7 @@ export function ChartFigure({ title, description, table, children }: FigureProps
       {children}
       <details className="chart-table">
         <summary>View data table</summary>
-        <div className="table-wrap">
+        <TableWrap label={`${title} — data table`}>
           <table>
             <caption className="sr-only">{title}</caption>
             <thead>
@@ -45,19 +46,20 @@ export function ChartFigure({ title, description, table, children }: FigureProps
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </details>
     </figure>
   )
 }
 
-export interface BarItem {
+interface BarItem {
   label: string
   value: number
   className?: string
   marker?: string
 }
 
+/** Horizontal bars; negative values extend left of a zero line (e.g. permutation importance). */
 export function BarChart({
   title,
   description,
@@ -71,11 +73,16 @@ export function BarChart({
   format?: (v: number) => string
   max?: number
 }) {
-  const top = max ?? Math.max(1, ...items.map((i) => i.value))
+  const hi = max ?? Math.max(1e-9, ...items.map((i) => i.value))
+  const lo = Math.min(0, ...items.map((i) => i.value))
   const rowH = 30
-  const labelW = 190
-  const width = 560
-  const barMax = width - labelW - 70
+  // Room for the longest label (≈6.6 user units per character at 12px) so none is clipped.
+  const longest = Math.max(0, ...items.map((i) => i.label.length + (i.marker ? 2 : 0)))
+  const labelW = Math.min(320, Math.max(120, Math.ceil(longest * 6.6) + 16))
+  const plotW = 300
+  const width = labelW + plotW + 70
+  const scale = plotW / (hi - lo)
+  const zeroX = labelW + -lo * scale
   const height = items.length * rowH + 8
   return (
     <ChartFigure
@@ -84,17 +91,26 @@ export function BarChart({
       table={{ columns: ['Item', 'Value'], rows: items.map((i) => [i.label, format(i.value)]) }}
     >
       <svg className="chart-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${title}. ${description}`}>
+        {lo < 0 && <line x1={zeroX} x2={zeroX} y1={0} y2={height} className="zero-line" />}
         {items.map((item, idx) => {
           const y = idx * rowH + 4
-          const w = Math.max(0, (item.value / top) * barMax)
+          const w = Math.abs(item.value) * scale
+          const x = item.value >= 0 ? zeroX : zeroX - w
           return (
             <g key={item.label}>
               <text x={labelW - 8} y={y + 18} textAnchor="end" className="chart-label">
                 {item.marker ? `${item.marker} ` : ''}
                 {item.label}
               </text>
-              <rect x={labelW} y={y + 4} width={w} height={rowH - 10} rx={3} className={`bar ${item.className ?? ''}`} />
-              <text x={labelW + w + 6} y={y + 18} className="chart-value">
+              <rect
+                x={x}
+                y={y + 4}
+                width={w}
+                height={rowH - 10}
+                rx={3}
+                className={`bar ${item.value < 0 ? 'bar-negative' : ''} ${item.className ?? ''}`}
+              />
+              <text x={zeroX + Math.max(0, item.value) * scale + 6} y={y + 18} className="chart-value">
                 {format(item.value)}
               </text>
             </g>
@@ -105,12 +121,15 @@ export function BarChart({
   )
 }
 
-export interface Series {
+interface Series {
   name: string
   values: (number | null)[]
   className: string
-  dashed?: boolean
+  /** Line pattern, so series are not told apart by colour alone. */
+  dash?: 'dashed' | 'dotted'
 }
+
+const DASH = { dashed: '7 4', dotted: '2 4' } as const
 
 interface LineChartProps {
   title: string
@@ -219,7 +238,7 @@ export function LineChart({
             </text>
           </g>
         ))}
-        <text x={12} y={PAD.t + 6} className="chart-axis" transform={`rotate(-90 12 ${H / 2})`} textAnchor="middle" dx={-H / 2 + 20}>
+        <text x={12} y={H / 2} className="chart-axis" transform={`rotate(-90 12 ${H / 2})`} textAnchor="middle">
           {yLabel}
         </text>
         {labels.map((l, i) =>
@@ -231,7 +250,14 @@ export function LineChart({
         )}
         {bandPath && <path d={bandPath} className="forecast-band" />}
         {series.map((s) => (
-          <path key={s.name} d={path(s.values)} className={`line ${s.className}`} strokeDasharray={s.dashed ? '6 4' : undefined} fill="none" />
+          <path
+            key={s.name}
+            d={path(s.values)}
+            className={`line ${s.className}`}
+            strokeDasharray={s.dash ? DASH[s.dash] : undefined}
+            strokeLinecap={s.dash === 'dotted' ? 'round' : undefined}
+            fill="none"
+          />
         ))}
         {series.map((s) =>
           s.values.map((v, i) =>
@@ -252,7 +278,8 @@ export function LineChart({
       <ul className="legend" aria-label="Legend">
         {series.map((s) => (
           <li key={s.name}>
-            <span className={`swatch ${s.className}${s.dashed ? ' dashed' : ''}`} aria-hidden="true" /> {s.name}
+            <span className={`swatch swatch-line ${s.className}${s.dash ? ` ${s.dash}` : ''}`} aria-hidden="true" /> {s.name}
+            {s.dash ? <span className="sr-only"> ({s.dash} line)</span> : null}
           </li>
         ))}
         {band && (

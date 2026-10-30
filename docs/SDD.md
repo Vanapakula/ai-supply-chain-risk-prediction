@@ -476,7 +476,7 @@ flowchart TB
 | Set `mitigate` | — | ✓ | — | ✓ | — |
 | Resolve/dismiss an escalated alert; reopen | — | — | — | ✓ | — |
 | CSV import | — | — | ✓ | — | ✓ |
-| Signals refresh | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Signals refresh | ✗ | ✓ | ✓ | ✓ | ✓ |
 | Reset demo, toggle outage | — | — | — | — | ✓ |
 
 This is explicitly **not production authentication**. The header can be forged by anyone with local access. It exists to demonstrate RBAC and audit attribution (THREAT_MODEL covers this).

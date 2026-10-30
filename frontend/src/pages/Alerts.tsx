@@ -1,30 +1,36 @@
 import { api } from '../api/client'
 import { useApi } from '../api/hooks'
-import { DataState, Pagination } from '../components/common'
-import { RouteAnnouncer, useQueryParams } from '../components/RouteAnnouncer'
-import { AlertTable } from './Dashboard'
+import { AlertTable } from '../components/AlertTable'
+import { DataState, Pagination, PastLastPage, Refreshing } from '../components/common'
+import { PageTitle, RouteAnnouncer } from '../components/RouteAnnouncer'
+import { useQueryParams } from '../components/useQueryParams'
+import { ALERT_BANDS, BAND_LABEL, ENTITY_TYPES } from '../domain'
 
-const TABS: { id: string; label: string; statuses: string[] }[] = [
+const TABS = [
   { id: 'active', label: 'Open & in review', statuses: ['open', 'in_review'] },
   { id: 'resolved', label: 'Resolved', statuses: ['resolved'] },
   { id: 'dismissed', label: 'Dismissed', statuses: ['dismissed'] },
   { id: 'all', label: 'All', statuses: [] },
-]
+] as const
+const TAB_IDS = TABS.map((t) => t.id)
 const PAGE_SIZE = 20
 
 export function Alerts() {
-  const [q, setQ] = useQueryParams({ tab: 'active', band: '', entity_type: '', page: '1' })
-  const page = Number(q.page) || 1
+  const [q, setQ] = useQueryParams(
+    { tab: 'active', band: '', entity_type: '', page: '1' },
+    { tab: TAB_IDS, band: ALERT_BANDS, entity_type: ENTITY_TYPES },
+  )
+  const page = Number(q.page)
   const tab = TABS.find((t) => t.id === q.tab) ?? TABS[0]
   const { data, error, loading, reload } = useApi(
     (s) =>
-      api.alerts({ status: tab.statuses, band: q.band, entity_type: q.entity_type, sort: 'risk_index', order: 'desc', page, page_size: PAGE_SIZE })(s),
+      api.alerts({ status: [...tab.statuses], band: q.band, entity_type: q.entity_type, sort: 'risk_index', order: 'desc', page, page_size: PAGE_SIZE })(s),
     [tab.id, q.band, q.entity_type, page],
   )
   return (
     <div className="page">
       <RouteAnnouncer title="Alerts" />
-      <h1>Alert queue</h1>
+      <PageTitle>Alert queue</PageTitle>
       <p className="lede">
         Each alert carries a recommended response. A person chooses flag, escalate or mitigate — the system never acts on
         its own and never closes alerts automatically.
@@ -47,9 +53,11 @@ export function Alerts() {
           <label htmlFor="al-band">Risk band</label>
           <select id="al-band" value={q.band} onChange={(e) => setQ({ band: e.target.value })}>
             <option value="">All bands</option>
-            <option value="critical">Critical</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
+            {ALERT_BANDS.map((b) => (
+              <option key={b} value={b}>
+                {BAND_LABEL[b]}
+              </option>
+            ))}
           </select>
         </div>
         <div className="form-row">
@@ -62,18 +70,18 @@ export function Alerts() {
         </div>
       </div>
       <DataState
-        loading={loading}
+        loading={loading && !data}
         error={error}
         onRetry={reload}
         label="alerts"
-        empty={!!data && data.items.length === 0}
+        empty={!!data && data.total === 0}
         emptyMessage="No alerts in this view."
       >
         {data && (
-          <>
-            <AlertTable items={data.items} caption={`${tab.label} alerts`} />
+          <Refreshing busy={loading}>
+            {data.items.length === 0 ? <PastLastPage page={page} /> : <AlertTable items={data.items} caption={`${tab.label} alerts`} />}
             <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPage={(p) => setQ({ page: String(p) }, false)} />
-          </>
+          </Refreshing>
         )}
       </DataState>
     </div>

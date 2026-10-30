@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app import schemas
 from app.config import Settings
 from app.constants import REGIONS
+from app.ml.registry import active_version
 from app.models import Alert, ExternalEvent, ModelVersion, RiskAssessment, Shipment, Supplier
 from app.services.anomaly import Anomaly
 from app.services.scoring import BASE_LIMITATIONS
@@ -184,7 +185,7 @@ def event_out(e: ExternalEvent) -> schemas.ExternalEventOut:
 
 
 def model_summary(session: Session) -> schemas.ModelSummary | None:
-    mv = session.scalars(select(ModelVersion).where(ModelVersion.is_active.is_(True))).first()
+    mv = active_version(session)
     if mv is None:
         return None
     md = mv.metadata_json

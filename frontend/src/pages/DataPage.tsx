@@ -5,12 +5,13 @@ import type { ResetResult } from '../api/types'
 import { DataState, Section } from '../components/common'
 import { CsvUploadForm } from '../components/CsvUploadForm'
 import { EventList } from '../components/Lists'
-import { RouteAnnouncer } from '../components/RouteAnnouncer'
-import { useApp } from '../context'
-import { dateTime } from '../format'
+import { PageTitle, RouteAnnouncer } from '../components/RouteAnnouncer'
+import { useApp, useProvenance } from '../context'
+import { dateOnly, dateTime } from '../format'
 
 export function DataPage() {
   const { persona, refreshMeta } = useApp()
+  const { dataset, isSynthetic } = useProvenance()
   const status = useApi((s) => api.signalStatus()(s), [])
   const events = useApi((s) => api.events({ limit: 10 })(s), [])
   const [busy, setBusy] = useState<string | null>(null)
@@ -38,8 +39,8 @@ export function DataPage() {
   return (
     <div className="page">
       <RouteAnnouncer title="Data and signals" />
-      <h1>Data &amp; signals</h1>
-      <p className="lede">Manage the synthetic demo data, external-signal status and CSV imports.</p>
+      <PageTitle>Data &amp; signals</PageTitle>
+      <p className="lede">Manage the demo data, external-signal status and CSV imports.</p>
       {message && (
         <div className={message.kind === 'ok' ? 'form-success' : 'form-error'} role={message.kind === 'ok' ? 'status' : 'alert'}>
           {message.text}
@@ -108,14 +109,26 @@ export function DataPage() {
                   )}
                 </div>
                 {persona === 'viewer' && <p className="small muted">Choose a persona to refresh signals.</p>}
+                {isAdmin && (
+                  <p className="small muted">
+                    Simulated outage is {s.simulated_outage ? 'on' : 'off'}. While it is on, refreshes fall back to the
+                    offline fixtures.
+                  </p>
+                )}
               </>
             )}
           </DataState>
         </Section>
         <Section title="Demo data">
+          {dataset ? (
+            <p>
+              Active dataset: <strong>{dataset.name}</strong> ({isSynthetic ? 'synthetic' : `licence ${dataset.license}`}), as of{' '}
+              {dateOnly(dataset.as_of_date)}, loaded {dateTime(dataset.loaded_at)}.
+            </p>
+          ) : null}
           <p>
-            All data is synthetic and regenerated deterministically (seed 42, as-of date fixed). Resetting rebuilds the
-            data, retrains the model, re-scores and recreates alerts — all reviews are cleared.
+            Resetting regenerates the deterministic synthetic seed (fixed as-of date), retrains the model, re-scores and
+            recreates alerts — all reviews, notes and imports are cleared.
           </p>
           {isAdmin ? (
             <button

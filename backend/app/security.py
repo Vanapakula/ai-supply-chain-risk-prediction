@@ -15,14 +15,10 @@ class DemoUser:
     def __init__(self, persona: str) -> None:
         self.persona = persona
 
-    @property
-    def is_viewer(self) -> bool:
-        return self.persona == VIEWER
-
 
 def current_user(x_demo_user: str | None = Header(default=None)) -> DemoUser:
     """Absent header → read-only viewer; unknown value → 401."""
-    if x_demo_user is None or x_demo_user == "":
+    if x_demo_user is None or x_demo_user in ("", VIEWER):
         return DemoUser(VIEWER)
     if x_demo_user not in PERSONAS:
         raise HTTPException(

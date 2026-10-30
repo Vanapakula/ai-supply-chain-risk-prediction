@@ -36,6 +36,7 @@ make dev
 make verify    # format, lint, types, backend+frontend tests, build, E2E, scans
 ```
 Individual gates: `make test-backend`, `make test-frontend`, `make e2e`, `make lint`, `make typecheck`, `make scan`.
+`make test-postgres` runs the same backend suite against a local PostgreSQL 17 (optional; SQLite is the default engine — ADR-015).
 Recorded results are in [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md).
 
 ## Layout
@@ -48,11 +49,19 @@ Recorded results are in [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT
 | `backend/tests` | unit, ML-validity, API and contract tests |
 | `frontend/src` | React + TypeScript SPA; API types generated from `docs/openapi.json` |
 | `frontend/e2e` | Playwright critical-path and accessibility tests |
-| `docs/` | PRD, SDD, TSD, decisions, traceability, test strategy, threat model, demo script, verification report |
+| `docs/` | PRD, SDD, TSD, decisions, traceability, test strategy, threat model, demo script, security findings, verification report |
+| `datasets/` | Loadable dataset packs: three synthetic worlds and the public DataCo dataset (CC BY 4.0, converted); see `datasets/README.md` |
 
 ## Demo personas (not real authentication)
 Choose a persona in the header. It is sent as `X-Demo-User` and recorded in the audit log.
 `planner`, `analyst` and `risk_manager` review alerts. `demo_admin` resets data, imports CSV and simulates outages. With no persona selected, the app is read-only.
+
+## Other datasets
+The app can load a *dataset pack* in place of the synthetic seed (`docs/TSD.md` §17):
+```bash
+cd backend && uv run python -m scripts.load_dataset ../datasets/dataco   # real public data, CC BY 4.0
+```
+The banner, About page and as-of date then follow the loaded dataset; `make reset` returns to the synthetic seed.
 
 ## Configuration
 Copy `.env.example` to `backend/.env` to override defaults (weights, band cut-offs, as-of date, signal mode). No secrets are needed. Live weather (Open-Meteo) is optional (`EXTERNAL_SIGNALS_MODE=live`) and falls back to fixtures on any failure.

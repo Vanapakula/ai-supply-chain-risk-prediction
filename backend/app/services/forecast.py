@@ -150,13 +150,18 @@ def forecast(points: list[WeekPoint]) -> tuple[list[ForecastPoint], ForecastEval
                 round(level + width, 2),
             )
         )
-    return out, evaluate_holdout(series)
+    return out, evaluate_holdout(observed)
 
 
-def evaluate_holdout(series: list[float]) -> ForecastEval | None:
-    if len(series) < HOLDOUT_WEEKS + MIN_WEEKS_FOR_FORECAST:
+def evaluate_holdout(values: list[float | None]) -> ForecastEval | None:
+    """Backtest on the last HOLDOUT_WEEKS: fit on the earlier weeks (gaps filled there only) and
+    score only weeks that were actually observed, so filled-in values never count as hits."""
+    if len(values) < HOLDOUT_WEEKS + MIN_WEEKS_FOR_FORECAST:
         return None
-    train, test = series[:-HOLDOUT_WEEKS], series[-HOLDOUT_WEEKS:]
+    train = _filled(values[:-HOLDOUT_WEEKS])
+    test = [v for v in values[-HOLDOUT_WEEKS:] if v is not None]
+    if len(train) < MIN_WEEKS_FOR_FORECAST or not test:
+        return None
     alpha, level, _ = fit_ses(train)
     ses_mae = float(np.mean(np.abs(np.array(test) - level)))
     naive_mae = float(np.mean(np.abs(np.array(test) - train[-1])))
@@ -170,8 +175,7 @@ def evaluate_all(
     ses, naive = [], []
     for sid in supplier_ids:
         pts = weekly_series(session, sid, as_of, 52, threshold_days)
-        series = _filled([p.observed_mean_lead_time for p in pts])
-        ev = evaluate_holdout(series) if series else None
+        ev = evaluate_holdout([p.observed_mean_lead_time for p in pts])
         if ev is not None:
             ses.append(ev.ses_mae)
             naive.append(ev.naive_mae)

@@ -2,26 +2,17 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiFetch, buildQuery, setApiPersona } from '../api/client'
+import { ApiError, apiFetch, buildQuery, errorMessage, setApiPersona } from '../api/client'
 import { routes } from '../App'
 import { RouteErrorFallback } from '../components/ErrorBoundary'
 import { AppProvider } from '../context'
-import { meta, mockFetch, seriousViolations } from './utils'
+import { meta, mockFetch, renderApp, seriousViolations } from './utils'
 
 afterEach(() => {
   vi.unstubAllGlobals()
   setApiPersona('viewer')
   window.localStorage.clear()
 })
-
-function renderApp(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
-  return render(
-    <AppProvider>
-      <RouterProvider router={router} />
-    </AppProvider>,
-  )
-}
 
 describe('App shell (T-FE-SHELL)', () => {
   it('shows the disclaimer and persona note on every route', async () => {
@@ -36,10 +27,40 @@ describe('App shell (T-FE-SHELL)', () => {
     }
   })
 
-  it('renders the 404 page for unknown routes', async () => {
+  it('renders the 404 page for unknown routes, titled and labelling <main>', async () => {
     mockFetch({ '/api/meta': meta })
     renderApp('/nope')
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(document.title).toBe('Page not found · Supply Chain Risk')
+    expect(screen.getByRole('main', { name: 'Page not found' })).toBeInTheDocument()
+  })
+
+  it('shows the active dataset name, source and licence in the footer and on About', async () => {
+    mockFetch({ '/api/meta': meta })
+    renderApp('/about')
+    const footer = await screen.findByRole('contentinfo')
+    expect(await within(footer).findByText(/Synthetic seed \(seed 42\)/)).toBeInTheDocument()
+    expect(footer).toHaveTextContent('Licence: Synthetic; no licence restrictions')
+    const provenance = screen.getByRole('region', { name: 'Data provenance' })
+    expect(provenance).toHaveTextContent('Synthetic seed (seed 42)')
+    expect(provenance).toHaveTextContent('Deterministic synthetic generator')
+    expect(provenance).toHaveTextContent(/are synthetic/)
+  })
+
+  it('describes a public dataset pack instead of claiming synthetic data', async () => {
+    const pack = {
+      ...meta,
+      data_mode: 'dataset_pack' as const,
+      disclaimer: 'Public dataset: DataCo Supply Chain (CC BY 4.0) · Educational decision support · No autonomous actions — every response is decided by a person.',
+      dataset: { ...meta.dataset!, name: 'DataCo Supply Chain', license: 'CC BY 4.0', source_label: 'Kaggle — DataCo', is_synthetic: false },
+    }
+    mockFetch({ '/api/meta': pack })
+    renderApp('/about')
+    const provenance = await screen.findByRole('region', { name: 'Data provenance' })
+    expect(await within(provenance).findByText(/public dataset DataCo Supply Chain \(licence CC BY 4.0\)/)).toBeInTheDocument()
+    expect(provenance).not.toHaveTextContent(/are synthetic/)
+    expect(screen.getByRole('contentinfo')).not.toHaveTextContent('Synthetic data only')
+    expect(screen.getByRole('note', { name: 'Disclaimer' })).toHaveTextContent('Public dataset: DataCo Supply Chain')
   })
 
   it('shows the degraded-signals banner when external signals fail', async () => {
@@ -82,6 +103,13 @@ describe('API client (T-FE-API)', () => {
   })
   it('builds query strings, skipping empty values and repeating arrays', () => {
     expect(buildQuery({ a: '', b: null, c: 1, status: ['open', 'in_review'] })).toBe('?c=1&status=open&status=in_review')
+  })
+  it('appends up to three 422 field errors to the message', () => {
+    const errors = ['a', 'b', 'c', 'd'].map((f) => ({ loc: ['query', f], msg: `bad ${f}`, type: 'value_error' }))
+    const err = new ApiError(422, 'Request validation failed.', 'validation_error', 'rid', errors)
+    expect(errorMessage(err)).toBe('Request validation failed. a: bad a; b: bad b; c: bad c (+1 more).')
+    expect(errorMessage(new ApiError(403, 'Admins only.', 'forbidden'))).toBe('Not allowed for your role: Admins only.')
+    expect(errorMessage(new ApiError(401, 'x', 'unknown_persona'))).toMatch(/Unknown demo persona/)
   })
 })
 

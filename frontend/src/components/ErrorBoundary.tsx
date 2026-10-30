@@ -1,5 +1,6 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Component, useEffect, type ErrorInfo, type ReactNode } from 'react'
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
+import { PageTitle } from './RouteAnnouncer'
 
 /** Shown in place of a page whose render threw; the app shell stays usable (NFR-004). */
 export function RouteErrorFallback() {
@@ -9,9 +10,12 @@ export function RouteErrorFallback() {
     : error instanceof Error
       ? error.message
       : 'Unexpected error'
+  useEffect(() => {
+    document.title = 'Something went wrong · Supply Chain Risk'
+  }, [])
   return (
     <div className="page" role="alert">
-      <h1>Something went wrong on this page</h1>
+      <PageTitle>Something went wrong on this page</PageTitle>
       <p className="muted">
         The rest of the application still works. Try reloading this page, or go back to the dashboard. No
         data or decisions were changed.
@@ -20,7 +24,7 @@ export function RouteErrorFallback() {
         <code>{message}</code>
       </p>
       <p>
-        <button type="button" className="button" onClick={() => window.location.reload()}>
+        <button type="button" className="btn" onClick={() => window.location.reload()}>
           Reload page
         </button>{' '}
         <Link to="/">Go to the dashboard</Link>
@@ -41,6 +45,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Unhandled render error', error, info.componentStack)
+    document.title = 'Application error · Supply Chain Risk'
   }
 
   render() {
@@ -52,7 +57,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
           <p>
             <code>{this.state.error.message}</code>
           </p>
-          <button type="button" className="button" onClick={() => window.location.reload()}>
+          <button type="button" className="btn" onClick={() => window.location.reload()}>
             Reload page
           </button>
         </main>

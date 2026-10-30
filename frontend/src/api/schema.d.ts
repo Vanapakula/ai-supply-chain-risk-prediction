@@ -719,6 +719,28 @@ export interface components {
              */
             file: string;
         };
+        /** Calibration */
+        Calibration: {
+            /** After */
+            after: components["schemas"]["CalibrationBin"][];
+            /** Before */
+            before: components["schemas"]["CalibrationBin"][];
+            /** Method */
+            method: string;
+        };
+        /** CalibrationBin */
+        CalibrationBin: {
+            /** Bin High */
+            bin_high: number;
+            /** Bin Low */
+            bin_low: number;
+            /** Count */
+            count: number;
+            /** Mean Predicted */
+            mean_predicted: number | null;
+            /** Observed Rate */
+            observed_rate: number | null;
+        };
         /** Components */
         Components: {
             /** Anomaly */
@@ -729,6 +751,17 @@ export interface components {
             ml: number;
             /** Network */
             network: number;
+        };
+        /** ConfusionMatrix */
+        ConfusionMatrix: {
+            /** Fn */
+            fn: number;
+            /** Fp */
+            fp: number;
+            /** Tn */
+            tn: number;
+            /** Tp */
+            tp: number;
         };
         /** DashboardSummary */
         DashboardSummary: {
@@ -756,6 +789,33 @@ export interface components {
             top_suppliers: components["schemas"]["SupplierListItem"][];
             /** Weekly Trend */
             weekly_trend: components["schemas"]["WeeklyTrendPoint"][];
+        };
+        /** DatasetInfoOut */
+        DatasetInfoOut: {
+            /**
+             * As Of Date
+             * Format: date
+             */
+            as_of_date: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Delay Threshold Days */
+            delay_threshold_days: number | null;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** License */
+            license: string;
+            /**
+             * Loaded At
+             * Format: date-time
+             */
+            loaded_at: string;
+            /** Name */
+            name: string;
+            /** Source Label */
+            source_label: string;
         };
         /** ErrorItem */
         ErrorItem: {
@@ -864,10 +924,22 @@ export interface components {
              */
             week_start: string;
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
+        /** ForecastSummary */
+        ForecastSummary: {
+            /** Baseline */
+            baseline: string;
+            /** Holdout Weeks */
+            holdout_weeks: number;
+            /** Method */
+            method: string;
+            /** Naive Mae */
+            naive_mae: number | null;
+            /** Ses Mae */
+            ses_mae: number | null;
+            /** Suppliers Evaluated */
+            suppliers_evaluated: number;
+            /** Target */
+            target: string;
         };
         /** Health */
         Health: {
@@ -905,6 +977,17 @@ export interface components {
             /** Total Rows */
             total_rows: number;
         };
+        /** ImportanceRow */
+        ImportanceRow: {
+            /** Feature */
+            feature: string;
+            /** Importance */
+            importance: number;
+            /** Label */
+            label: string;
+            /** Std */
+            std: number;
+        };
         /** Meta */
         Meta: {
             /** App Name */
@@ -918,9 +1001,10 @@ export interface components {
             band_cutoffs: number[];
             /**
              * Data Mode
-             * @constant
+             * @enum {string}
              */
-            data_mode: "synthetic";
+            data_mode: "synthetic" | "dataset_pack";
+            dataset: components["schemas"]["DatasetInfoOut"] | null;
             /** Delay Threshold Days */
             delay_threshold_days: number;
             /** Disclaimer */
@@ -934,45 +1018,81 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** ModelMetrics */
+        ModelMetrics: {
+            /** Accuracy */
+            accuracy: number;
+            /** Base Model */
+            base_model?: string | null;
+            /** Brier */
+            brier: number;
+            confusion_matrix: components["schemas"]["ConfusionMatrix"];
+            /** F1 */
+            f1: number;
+            /** Pr Auc */
+            pr_auc: number | null;
+            /** Precision */
+            precision: number;
+            /** Recall */
+            recall: number;
+            /** Roc Auc */
+            roc_auc: number | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "baseline" | "candidate" | "champion";
+            /** Threshold */
+            threshold: number;
+            /** Val Pr Auc */
+            val_pr_auc: number;
+        };
         /**
          * ModelReport
-         * @description Evaluation report produced by training (TSD §10.4). Passed through as stored.
+         * @description Evaluation report produced by training (TSD §10.4), read from the artifact file.
          */
         ModelReport: {
-            /** Calibration */
-            calibration: {
-                [key: string]: unknown;
-            };
+            /** As Of Date */
+            as_of_date: string;
+            /** Base Rate Test */
+            base_rate_test: number;
+            calibration: components["schemas"]["Calibration"];
             /** Champion */
             champion: string;
             /** Data Label */
             data_label: string;
+            /** Dataset Sha256 */
+            dataset_sha256: string;
             /** Features */
             features: string[];
-            /** Forecast */
-            forecast: {
-                [key: string]: unknown;
-            };
+            forecast: components["schemas"]["ForecastSummary"];
+            /** Generated At */
+            generated_at: string;
             /** Global Importance */
-            global_importance: {
-                [key: string]: unknown;
-            }[];
+            global_importance: components["schemas"]["ImportanceRow"][];
+            /** Horizon */
+            horizon: string;
+            /** Library Versions */
+            library_versions: {
+                [key: string]: string;
+            };
             /** Limitations */
             limitations: string[];
             /** Model Version */
             model_version: string;
             /** Models */
             models: {
-                [key: string]: unknown;
+                [key: string]: components["schemas"]["ModelMetrics"];
             };
-            /** Split */
-            split: {
-                [key: string]: unknown;
-            };
+            /** Prediction Unit */
+            prediction_unit: string;
+            /** Seed */
+            seed: number;
+            split: components["schemas"]["ReportSplit"];
+            /** Target */
+            target: string;
             /** Threshold */
             threshold: number;
-        } & {
-            [key: string]: unknown;
         };
         /** ModelSummary */
         ModelSummary: {
@@ -1106,6 +1226,16 @@ export interface components {
             };
             /** Ready */
             ready: boolean;
+        };
+        /** ReportSplit */
+        ReportSplit: {
+            /** Boundaries */
+            boundaries: string[];
+            /** Method */
+            method: string;
+            test: components["schemas"]["SplitSlice"];
+            train: components["schemas"]["SplitSlice"];
+            validation: components["schemas"]["SplitSlice"];
         };
         /** ResetResult */
         ResetResult: {
@@ -1405,19 +1535,6 @@ export interface components {
              */
             week_start: string;
         };
-        /** ValidationError */
-        ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-        };
         /** WeeklyTrendPoint */
         WeeklyTrendPoint: {
             /** Delay Rate */
@@ -1663,13 +1780,22 @@ export interface operations {
                     "application/json": components["schemas"]["AlertPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1914,13 +2040,22 @@ export interface operations {
                     "application/json": components["schemas"]["AnomalyOut"][];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1952,13 +2087,22 @@ export interface operations {
                     "application/json": components["schemas"]["AuditPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1983,13 +2127,22 @@ export interface operations {
                     "application/json": components["schemas"]["DashboardSummary"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1997,9 +2150,7 @@ export interface operations {
     getHealth: {
         parameters: {
             query?: never;
-            header?: {
-                "x-demo-user"?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2012,15 +2163,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2241,13 +2383,22 @@ export interface operations {
                     "text/plain": string;
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "text/plain": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2464,13 +2615,22 @@ export interface operations {
                     "application/json": components["schemas"]["Meta"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2683,13 +2843,22 @@ export interface operations {
                     "application/json": components["schemas"]["NetworkGraph"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2697,9 +2866,7 @@ export interface operations {
     getReadiness: {
         parameters: {
             query?: never;
-            header?: {
-                "x-demo-user"?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2712,15 +2879,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Readiness"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Service Unavailable */
@@ -2764,13 +2922,22 @@ export interface operations {
                     "application/json": components["schemas"]["ShipmentPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2797,6 +2964,15 @@ export interface operations {
                     "application/json": components["schemas"]["ShipmentDetail"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -2806,13 +2982,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2841,13 +3017,22 @@ export interface operations {
                     "application/json": components["schemas"]["ExternalEventOut"][];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2966,13 +3151,22 @@ export interface operations {
                     "application/json": components["schemas"]["SignalStatus"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3005,13 +3199,22 @@ export interface operations {
                     "application/json": components["schemas"]["SupplierPage"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3038,6 +3241,15 @@ export interface operations {
                     "application/json": components["schemas"]["SupplierDetail"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -3047,13 +3259,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3082,6 +3294,15 @@ export interface operations {
                     "application/json": components["schemas"]["SupplierTrend"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -3091,13 +3312,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -1,20 +1,20 @@
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import { useApi } from '../api/hooks'
-import type { AlertListItem, BandCounts, SupplierListItem } from '../api/types'
-import { RouteAnnouncer } from '../components/RouteAnnouncer'
+import type { BandCounts, SupplierListItem } from '../api/types'
+import { AlertTable } from '../components/AlertTable'
 import { BarChart, LineChart } from '../components/charts/Charts'
-import { ActionLabel, DataState, KpiTile, RiskBadge, Section, TableWrap } from '../components/common'
-import { dateOnly, pct, titleCase } from '../format'
-
-const BANDS = ['critical', 'high', 'medium', 'low'] as const
-const SHAPES = { low: '○', medium: '◐', high: '▲', critical: '◆' }
+import { ActionLabel, DataState, KpiTile, RiskBadge, Section, SyntheticTag, TableWrap } from '../components/common'
+import { PageTitle, RouteAnnouncer } from '../components/RouteAnnouncer'
+import { useApp, useProvenance } from '../context'
+import { BAND_LABEL, BAND_SHAPE, BANDS } from '../domain'
+import { dateOnly, pct, prob } from '../format'
 
 function bandItems(c: BandCounts) {
-  return BANDS.map((b) => ({ label: titleCase(b), value: c[b] ?? 0, className: `band-${b}`, marker: SHAPES[b] }))
+  return BANDS.map((b) => ({ label: BAND_LABEL[b], value: c[b] ?? 0, className: `band-${b}`, marker: BAND_SHAPE[b] }))
 }
 
-export function SupplierTable({ items, caption }: { items: SupplierListItem[]; caption: string }) {
+function SupplierTable({ items, caption }: { items: SupplierListItem[]; caption: string }) {
   return (
     <TableWrap label={caption}>
       <table>
@@ -33,14 +33,15 @@ export function SupplierTable({ items, caption }: { items: SupplierListItem[]; c
           {items.map((s) => (
             <tr key={s.id}>
               <td>
-                <Link to={`/suppliers/${s.id}`}>{s.name}</Link> <span className="muted small">{s.id}</span>
+                <Link to={`/suppliers/${s.id}`}>{s.name}</Link> <span className="muted small">{s.id}</span>{' '}
+                {s.is_synthetic && <SyntheticTag />}
               </td>
               <td>{s.tier}</td>
               <td>{s.region_name}</td>
               <td>
                 <RiskBadge band={s.band} index={s.risk_index} />
               </td>
-              <td>{pct(s.probability)}</td>
+              <td>{prob(s.probability)}</td>
               <td>
                 <ActionLabel action={s.recommended_action} />
               </td>
@@ -52,56 +53,24 @@ export function SupplierTable({ items, caption }: { items: SupplierListItem[]; c
   )
 }
 
-export function AlertTable({ items, caption }: { items: AlertListItem[]; caption: string }) {
-  return (
-    <TableWrap label={caption}>
-      <table>
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Alert</th>
-            <th scope="col">Risk</th>
-            <th scope="col">Recommended</th>
-            <th scope="col">Human decision</th>
-            <th scope="col">Status</th>
-            <th scope="col">Owner</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((a) => (
-            <tr key={a.id}>
-              <td>
-                <Link to={`/alerts/${a.id}`}>{a.title}</Link>
-              </td>
-              <td>
-                <RiskBadge band={a.band} index={a.risk_index} />
-              </td>
-              <td>
-                <ActionLabel action={a.recommended_action} />
-              </td>
-              <td>
-                <ActionLabel action={a.action} />
-              </td>
-              <td>{titleCase(a.status)}</td>
-              <td>{a.owner ? titleCase(a.owner) : <span className="muted">Unassigned</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableWrap>
-  )
-}
-
 export function Dashboard() {
+  const { meta } = useApp()
+  const { isSynthetic, phrase, dataset } = useProvenance()
   const { data, error, loading, reload } = useApi((s) => api.dashboard()(s), [])
   const critHigh = data ? (data.supplier_bands.critical ?? 0) + (data.supplier_bands.high ?? 0) : 0
+  // supplier_bands counts assessed suppliers only; the dataset counts include unassessed ones (L11).
+  const assessed = data ? BANDS.reduce((sum, b) => sum + (data.supplier_bands[b] ?? 0), 0) : 0
+  const totalSuppliers = Math.max(assessed, meta?.dataset?.counts.suppliers ?? assessed)
+  const unassessed = totalSuppliers - assessed
   return (
     <div className="page">
       <RouteAnnouncer title="Dashboard" />
-      <h1>Risk overview</h1>
+      <PageTitle>Risk overview</PageTitle>
       <p className="lede">
-        Which suppliers and open shipments are most likely to be late, and why. Synthetic data — illustrates the method,
-        not real-world performance.
+        Which suppliers and open shipments are most likely to be late, and why.{' '}
+        {isSynthetic
+          ? 'Synthetic data — illustrates the method, not real-world performance.'
+          : `Runs on the ${phrase} — illustrates the method; it is not a validated operational forecast.`}
       </p>
       <DataState
         loading={loading}
@@ -115,13 +84,21 @@ export function Dashboard() {
           <>
             <div className="kpis">
               <KpiTile label="Open alerts" value={data.open_alerts} hint="Awaiting a human decision" />
-              <KpiTile label="Critical or high suppliers" value={critHigh} hint={`of ${Object.values(data.supplier_bands).reduce((a, b) => a + (b ?? 0), 0)} suppliers`} />
+              <KpiTile
+                label="Critical or high suppliers"
+                value={critHigh}
+                hint={`of ${totalSuppliers} suppliers${unassessed > 0 ? ` (${unassessed} not assessed)` : ''}`}
+              />
               <KpiTile
                 label="Open shipments at high/critical"
                 value={pct(data.high_exposure_share)}
                 hint={`${data.open_shipments} shipments in transit`}
               />
-              <KpiTile label="Data as of" value={dateOnly(data.as_of_date)} hint="Fixed demo date (synthetic)" />
+              <KpiTile
+                label="Data as of"
+                value={dateOnly(data.as_of_date)}
+                hint={isSynthetic ? 'Fixed demo date (synthetic data)' : `Fixed as-of date of ${dataset?.name ?? 'the dataset'}`}
+              />
             </div>
             <div className="grid-2">
               <Section title="Supplier risk bands">
@@ -145,8 +122,8 @@ export function Dashboard() {
             <Section title="Top 5 at-risk suppliers" actions={<Link to="/suppliers">All suppliers</Link>}>
               <SupplierTable items={data.top_suppliers} caption="Top 5 at-risk suppliers" />
             </Section>
-            <Section title="Recently updated alerts" actions={<Link to="/alerts">Alert queue</Link>}>
-              {data.recent_alerts.length === 0 ? <p className="muted">No open alerts.</p> : <AlertTable items={data.recent_alerts} caption="Recent alerts" />}
+            <Section title="Recently updated open alerts" actions={<Link to="/alerts">Alert queue</Link>}>
+              {data.recent_alerts.length === 0 ? <p className="muted">No open alerts.</p> : <AlertTable items={data.recent_alerts} caption="Recently updated open alerts" />}
             </Section>
           </>
         )}

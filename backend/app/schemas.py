@@ -86,10 +86,22 @@ class SignalStatus(APIModel):
     event_count: int
 
 
+class DatasetInfoOut(APIModel):
+    name: str
+    source_label: str
+    license: str
+    is_synthetic: bool
+    as_of_date: date
+    delay_threshold_days: int | None
+    loaded_at: datetime
+    counts: dict[str, int]
+
+
 class Meta(APIModel):
     app_name: str
     as_of_date: date
-    data_mode: Literal["synthetic"]
+    data_mode: Literal["synthetic", "dataset_pack"]
+    dataset: DatasetInfoOut | None
     disclaimer: str
     model: ModelSummary | None
     signals: SignalStatus
@@ -472,18 +484,83 @@ class ResetResult(APIModel):
     duration_seconds: float
 
 
-class ModelReport(APIModel):
-    """Evaluation report produced by training (TSD §10.4). Passed through as stored."""
+class ConfusionMatrix(APIModel):
+    tn: int
+    fp: int
+    fn: int
+    tp: int
 
-    model_config = ConfigDict(extra="allow")
+
+class ModelMetrics(APIModel):
+    role: Literal["baseline", "candidate", "champion"]
+    pr_auc: float | None
+    roc_auc: float | None
+    brier: float
+    precision: float
+    recall: float
+    f1: float
+    accuracy: float
+    threshold: float
+    confusion_matrix: ConfusionMatrix
+    val_pr_auc: float
+    base_model: str | None = None
+
+
+class CalibrationBin(APIModel):
+    bin_low: float
+    bin_high: float
+    count: int
+    mean_predicted: float | None
+    observed_rate: float | None
+
+
+class Calibration(APIModel):
+    method: str
+    before: list[CalibrationBin]
+    after: list[CalibrationBin]
+
+
+class ImportanceRow(APIModel):
+    feature: str
+    label: str
+    importance: float
+    std: float
+
+
+class ForecastSummary(APIModel):
+    method: str
+    baseline: str
+    target: str
+    holdout_weeks: int
+    suppliers_evaluated: int
+    ses_mae: float | None
+    naive_mae: float | None
+
+
+class ReportSplit(SplitInfo):
+    pass
+
+
+class ModelReport(APIModel):
+    """Evaluation report produced by training (TSD §10.4), read from the artifact file."""
+
     model_version: str
+    generated_at: str
+    seed: int
     data_label: str
+    as_of_date: str
+    target: str
+    prediction_unit: str
+    horizon: str
+    base_rate_test: float
+    split: ReportSplit
+    features: list[str]
     champion: str
     threshold: float
-    models: dict[str, Any]
-    split: dict[str, Any]
-    calibration: dict[str, Any]
-    global_importance: list[dict[str, Any]]
-    forecast: dict[str, Any]
+    models: dict[str, ModelMetrics]
+    calibration: Calibration
+    global_importance: list[ImportanceRow]
+    forecast: ForecastSummary
     limitations: list[str]
-    features: list[str]
+    dataset_sha256: str
+    library_versions: dict[str, str]
