@@ -1,9 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiFetch, buildQuery, setApiPersona } from '../api/client'
 import { routes } from '../App'
+import { RouteErrorFallback } from '../components/ErrorBoundary'
 import { AppProvider } from '../context'
 import { meta, mockFetch, seriousViolations } from './utils'
 
@@ -81,5 +82,34 @@ describe('API client (T-FE-API)', () => {
   })
   it('builds query strings, skipping empty values and repeating arrays', () => {
     expect(buildQuery({ a: '', b: null, c: 1, status: ['open', 'in_review'] })).toBe('?c=1&status=open&status=in_review')
+  })
+})
+
+describe('Error boundary (T-FE-SHELL)', () => {
+  it('keeps the app shell and shows a recovery message when a page throws', async () => {
+    mockFetch({ '/api/meta': meta })
+    const Boom = () => {
+      throw new Error('render exploded')
+    }
+    const broken: RouteObject[] = [
+      {
+        path: '/',
+        element: routes[0].element,
+        errorElement: routes[0].errorElement,
+        children: [{ path: 'boom', element: <Boom />, errorElement: <RouteErrorFallback /> }],
+      },
+    ]
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const router = createMemoryRouter(broken, { initialEntries: ['/boom'] })
+    render(
+      <AppProvider>
+        <RouterProvider router={router} />
+      </AppProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Something went wrong on this page' })).toBeInTheDocument()
+    expect(screen.getByText('render exploded')).toBeInTheDocument()
+    expect(await screen.findByRole('note', { name: 'Disclaimer' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to the dashboard' })).toHaveAttribute('href', '/')
+    spy.mockRestore()
   })
 })

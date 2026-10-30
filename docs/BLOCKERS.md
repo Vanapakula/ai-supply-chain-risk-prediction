@@ -50,3 +50,6 @@ Defects found and fixed during the Phase 9 gate (bounded repair, one cycle each)
 - D-02 (Medium): seven `assert` statements in application code tripped the bandit-style `S101` rule in `make scan`; replaced with explicit guards.
 - D-03 (Low): SPA catch-all route answered `HEAD` with 405; now accepts GET and HEAD.
 - D-04 (Low, docs): demo script step 4 promised a "high-risk upstream tier-2 supplier"; the rehearsal showed the planted upstream in the low band, so the script now reads the value from screen (DECISIONS 2026-10-29).
+- D-05 (Medium, found by the plan audit): no React error boundary existed, so a render error in one page would blank the whole app. Added `frontend/src/components/ErrorBoundary.tsx` (per-route `errorElement` keeps the shell; app-level class boundary as last resort) with a unit test.
+- D-06 (Low): nothing tested that the backend serves the built SPA, static assets, HEAD, or blocks path traversal. Added `backend/tests/api/test_static.py` (T-API-024, 4 tests).
+- D-07 (Low, docs): `docs/SECURITY_FINDINGS.md` was planned for every phase gate but never written; written retrospectively from the scans and tests that did run.

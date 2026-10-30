@@ -47,7 +47,7 @@ Abbreviations: **BT** = `backend/tests`, **FE** = `frontend/src`, **E2E** = `fro
 | FR-019 Demo reset | Resettable demo | ADR-012 | `backend/app/services/demo.py`; `scripts/reset_demo.py`; `make reset` | T-API-020; T-PERF-002 | 1 | Verified | BT pass; reset 1.19 s |
 | FR-020 Disclaimer & labels | Truthfulness | PRD §1 | `backend/app/constants.py::DISCLAIMER`; `FE/components/Layout.tsx` | T-API-002/021; T-E2E banner | 2, 11 | Verified | BT pass |
 | FR-021 Persona switcher | Audit actor + RBAC | ADR-008 | `backend/app/security.py`; `main.py` router dependency; `FE/context.tsx` | T-UNIT-008; T-CON-003; T-API-010 | 7 | Verified | BT pass |
-| FR-022 Health/ready/meta | Operability | TSD §12 | `api/system.py` | T-API-001/002 | 1 | Verified | BT pass |
+| FR-022 Health/ready/meta | Operability | TSD §12 | `api/system.py`; SPA serving in `main.py` | T-API-001/002; T-API-024 | 1 | Verified | BT pass |
 | FR-023 No autonomous actions | Safety | PRD §12 | absence of routes; contract test | T-CON-002 | 11 | Verified | BT pass |
 | FR-024 Global audit page | Oversight | TSD §7 | `FE/pages/AuditLog.tsx` | T-API-013 | 8 | Verified | BT pass |
 | FR-025 Live weather adapter | Optional | ADR-010 | `services/signals/openmeteo.py` | T-UNIT-013 (mocked HTTP) | optional | Verified | BT pass; live call not exercised (offline-first) |
@@ -58,7 +58,7 @@ Abbreviations: **BT** = `backend/tests`, **FE** = `frontend/src`, **E2E** = `fro
 | NFR-001 Usability | SDD §5 | plain-language labels across `FE/` | demo rehearsal | Verified | — |
 | NFR-002 Accessibility | SDD §5 | `FE/components/*` (RiskBadge shapes, chart tables, focus styles) | T-FE axe tests; T-E2E axe; manual keyboard | Verified | — |
 | NFR-003 Performance | TSD §12 | — | T-PERF-001/002 `backend/scripts/perf_check.py` | Verified | worst p95 83.2 ms; reset 1.19 s (VR) |
-| NFR-004 Reliability | SDD §13 | error envelope `main.py`; fallback `signals/service.py` | T-API-001/008/016/023 | Verified | BT pass |
+| NFR-004 Reliability | SDD §13 | error envelope `main.py`; fallback `signals/service.py`; `FE/components/ErrorBoundary.tsx` | T-API-001/008/016/023; T-FE-SHELL (error boundary) | Verified | BT pass |
 | NFR-005 Maintainability | TSD §14 | ruff, mypy strict, ESLint, tsc | `make lint typecheck`; coverage ≥ 80 % | Verified | backend 97 % coverage |
 | NFR-006 Observability | SDD §11 | `backend/app/logging_config.py`; request-id middleware | T-UNIT-009 | Verified | BT pass |
 | NFR-007 Privacy | THREAT_MODEL | synthetic data only; `confirm_synthetic` | T-UNIT-010; T-API-018/021 | Verified | BT pass |

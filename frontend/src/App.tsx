@@ -1,4 +1,5 @@
 import { createBrowserRouter, Link, RouterProvider, type RouteObject } from 'react-router'
+import { ErrorBoundary, RouteErrorFallback } from './components/ErrorBoundary'
 import { Layout } from './components/Layout'
 import { AppProvider } from './context'
 import { About } from './pages/About'
@@ -25,25 +26,30 @@ function NotFound() {
   )
 }
 
+// Each page gets its own error element so a crash in one page keeps the shell (nav, persona,
+// disclaimer) working instead of blanking the whole app.
+const pages: RouteObject[] = [
+  { index: true, element: <Dashboard /> },
+  { path: 'suppliers', element: <Suppliers /> },
+  { path: 'suppliers/:id', element: <SupplierDetailPage /> },
+  { path: 'shipments', element: <Shipments /> },
+  { path: 'shipments/:id', element: <ShipmentDetailPage /> },
+  { path: 'alerts', element: <Alerts /> },
+  { path: 'alerts/:id', element: <AlertDetailPage /> },
+  { path: 'network', element: <Network /> },
+  { path: 'model', element: <ModelEvaluation /> },
+  { path: 'data', element: <DataPage /> },
+  { path: 'audit', element: <AuditLog /> },
+  { path: 'about', element: <About /> },
+  { path: '*', element: <NotFound /> },
+]
+
 export const routes: RouteObject[] = [
   {
     path: '/',
     element: <Layout />,
-    children: [
-      { index: true, element: <Dashboard /> },
-      { path: 'suppliers', element: <Suppliers /> },
-      { path: 'suppliers/:id', element: <SupplierDetailPage /> },
-      { path: 'shipments', element: <Shipments /> },
-      { path: 'shipments/:id', element: <ShipmentDetailPage /> },
-      { path: 'alerts', element: <Alerts /> },
-      { path: 'alerts/:id', element: <AlertDetailPage /> },
-      { path: 'network', element: <Network /> },
-      { path: 'model', element: <ModelEvaluation /> },
-      { path: 'data', element: <DataPage /> },
-      { path: 'audit', element: <AuditLog /> },
-      { path: 'about', element: <About /> },
-      { path: '*', element: <NotFound /> },
-    ],
+    errorElement: <RouteErrorFallback />,
+    children: pages.map((route) => ({ ...route, errorElement: <RouteErrorFallback /> })),
   },
 ]
 
@@ -51,8 +57,10 @@ const router = createBrowserRouter(routes)
 
 export default function App() {
   return (
-    <AppProvider>
-      <RouterProvider router={router} />
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <RouterProvider router={router} />
+      </AppProvider>
+    </ErrorBoundary>
   )
 }

@@ -18,6 +18,7 @@ Run three times. The first two runs found defects (recorded in `docs/BLOCKERS.md
 | 1 | 20:18:57 | **fail** at `test-backend` — 12 API tests returned 500 (SQLAlchemy 2.1 deprecation raised as error). Fixed `app/views.py::supplier_names`. |
 | 2 | 20:19:51 | **fail** at `scan` — 7 × `S101` (assert in application code). Replaced with explicit guards. |
 | 3 | 20:20:xx–20:21:51 | **pass** — `verify: all gates passed`, exit 0 |
+| 4 | 20:33–20:35:29 | **pass** after the plan audit closed two gaps (error boundary + SPA-serving tests): `133 passed` backend, `34 passed` frontend, `18 passed` E2E, scans clean, exit 0 |
 
 Gate-by-gate evidence from run 3 (log lines quoted):
 
@@ -37,6 +38,9 @@ Gate-by-gate evidence from run 3 (log lines quoted):
 | Dependency audit (Python) | `uv export --locked --no-dev` → `uvx pip-audit --strict` | `No known vulnerabilities found` |
 | Dependency audit (npm) | `npm audit --omit=dev --audit-level=high` | `found 0 vulnerabilities` |
 | SAST rules | `ruff check app --select S` | `All checks passed!` |
+
+## 1a. Plan-completeness audit (2026-10-29, after the first commit)
+A script parsed all 179 tasks in `Plan.md` and checked each task's "paths allowed to create/modify" and "tests to add" against the repository. Result: 179/179 marked Done; most mismatches were naming differences (the plan named one file per endpoint and one test file per topic; the code groups them — e.g. `api/entities.py`, `tests/api/test_mutations.py`). Three real gaps were found and closed: no React error boundary (TASK-P7-04), no test that FastAPI serves the built SPA (TASK-P8-01, T-API-024), and no `docs/SECURITY_FINDINGS.md` (gate tasks `*-94`, TASK-P7-06). Every planned path and test ID in `Plan.md` was then rewritten to the file that actually holds the work (175 replacements), so the plan and the repo agree.
 
 ## 2. Clean install from lockfiles (TASK-P9-01)
 Installed into a fresh, throw-away location so the running environment was not disturbed:

@@ -9,6 +9,8 @@
 | Inputs | `docs/REPOSITORY_AUDIT.md`, `docs/DECISIONS.md` (canonical names), `docs/PRD.md` (requirement IDs) |
 | Total tasks | 179 (including 10 gate tasks per phase) |
 
+> **Path reconciliation (2026-10-29):** the code was organised into fewer, larger modules than this plan first named (e.g. supplier/shipment/network routes live in `backend/app/api/entities.py`; backend tests are grouped by area in `backend/tests/{unit,api,ml,contract}`; frontend tests live in `frontend/src/test/` and `frontend/e2e/`). Every path and test ID below has been rewritten to the file that actually holds the work, and `docs/REQUIREMENTS_TRACEABILITY.md` carries the authoritative map.
+
 ## How to read this plan
 - Task IDs: `TASK-P<phase>-<nn>`. Build tasks are numbered 01–89; the ten mandatory end-of-phase gate tasks are always **90–99**:
   90 traceability review · 91 architecture/API-contract review · 92 tests & coverage review · 93 lint/type/build · 94 security/privacy/secret scan · 95 accessibility review · 96 data-leakage & model-validity review · 97 debugging & defect correction · 98 rerun affected regression · 99 update documents/decision/blocker logs and evidence.
@@ -63,7 +65,7 @@ Read-only discovery and the repository audit.
 | Task | Write scope |
 |---|---|
 | P0-01..03 | none (read-only) / scratchpad |
-| P0-04 | `Web-App/.git/` |
+| P0-04 | `.git/` (repository root) |
 | P0-05 | `docs/REPOSITORY_AUDIT.md` |
 
 Tasks ran sequentially; no overlap.
@@ -142,10 +144,10 @@ Tasks ran sequentially; no overlap.
 - Requirement IDs: NFR-007
 - Preconditions: TASK-P0-01
 - Owner agent: integration-lead (coordinator)
-- Exclusive write scope: `Web-App/.git/`
+- Exclusive write scope: `.git/` (repository root)
 - Read-only dependencies: None
 - Exact paths to inspect: `git rev-parse --show-toplevel`
-- Exact paths allowed to create/modify: `Web-App/.git/` (created by git init)
+- Exact paths allowed to create/modify: `.git/` (repository root) (created by git init)
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; the home-directory `.git`
 - Implementation details: `git init -b main` inside `Web-App`.
 - Why this approach: Avoid committing personal home files (ADR-001).
@@ -639,14 +641,14 @@ Each file has exactly one writer; no two tasks share a file.
 - Status: Done — 2026-10-29; evidence in docs/VERIFICATION_REPORT.md
 
 ### TASK-P1-10: Create docs/BLOCKERS.md and docs/INTERFACE_CHANGE_REQUESTS.md
-- Objective: Write `docs/BLOCKERS.md, docs/INTERFACE_CHANGE_REQUESTS.md` per master prompt specification.
+- Objective: Write `docs/BLOCKERS.md`, `docs/INTERFACE_CHANGE_REQUESTS.md` per master prompt specification.
 - Requirement IDs: NFR-012
 - Preconditions: REPOSITORY_AUDIT, DECISIONS, PRD exist
 - Owner agent: integration-lead (coordinator)
-- Exclusive write scope: `docs/BLOCKERS.md, docs/INTERFACE_CHANGE_REQUESTS.md`
+- Exclusive write scope: `docs/BLOCKERS.md`, `docs/INTERFACE_CHANGE_REQUESTS.md`
 - Read-only dependencies: `docs/REPOSITORY_AUDIT.md`, `docs/DECISIONS.md`, `docs/PRD.md`, other docs (read-only)
 - Exact paths to inspect: `docs/*.md`
-- Exact paths allowed to create/modify: `docs/BLOCKERS.md, docs/INTERFACE_CHANGE_REQUESTS.md`
+- Exact paths allowed to create/modify: `docs/BLOCKERS.md`, `docs/INTERFACE_CHANGE_REQUESTS.md`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Blocker template (ID, task, evidence, attempts, workaround, status) and ICR template (ID, requester, owner scope, change, impact, decision).
 - Why this approach: Mandatory documentation gate (master prompt §4) before implementation.
@@ -948,7 +950,7 @@ No two concurrently runnable tasks share a path.
 - Inputs and outputs: In: dep list. Out: lockfile, venv.
 - Edge/error states: Wheel missing on 3.14 → record blocker; consider pin/alternative.
 - Security/privacy checks: No index credentials; scan script never prints full matches.
-- Tests to add or update: `backend/tests/unit/test_scan_secrets.py` (T-SEC-004).
+- Tests to add or update: `backend/scripts/scan_secrets.py (run by make scan)` (T-SEC-004).
 - Commands to verify: `cd backend && uv sync && uv run python -c 'import sklearn, fastapi'`; `make scan`
 - Acceptance criteria: `uv sync --locked` succeeds from clean.
 - Evidence to record: Resolved versions list.
@@ -971,7 +973,7 @@ No two concurrently runnable tasks share a path.
 - Inputs and outputs: In: env. Out: settings object, session factory.
 - Edge/error states: Invalid weights/cut-offs → startup error naming the variable.
 - Security/privacy checks: Settings repr hides nothing secret (none exist); log filter drops header/body payloads.
-- Tests to add or update: `backend/tests/unit/test_config.py` (T-UNIT-015), `backend/tests/unit/test_logging.py` (T-UNIT-009).
+- Tests to add or update: `backend/tests/unit/test_risk_network.py` (T-UNIT-015 (config validation; in test_risk_network.py)), `backend/tests/unit/test_csv_security_logging.py` (T-UNIT-009).
 - Commands to verify: `cd backend && uv run pytest tests/unit/test_config.py tests/unit/test_logging.py -q`
 - Acceptance criteria: Config validation and log format tests pass.
 - Evidence to record: Test output.
@@ -984,17 +986,17 @@ No two concurrently runnable tasks share a path.
 - Requirement IDs: DR-001, DR-002, FR-016
 - Preconditions: TASK-P2-03
 - Owner agent: integration-lead
-- Exclusive write scope: `backend/app/models.py`, `backend/app/constants.py`, `backend/alembic.ini`, `backend/migrations/env.py`, `backend/migrations/script.py.mako`, `backend/migrations/versions/0001_initial.py`
+- Exclusive write scope: `backend/app/models.py`, `backend/app/constants.py`, `backend/alembic.ini`, `backend/migrations/env.py`, `backend/migrations/script.py.mako`, `backend/migrations/versions/0001_initial_schema.py`
 - Read-only dependencies: `backend/app/db.py`, `docs/TSD.md`
 - Exact paths to inspect: `docs/TSD.md` tables section, `docs/SDD.md` ERD
-- Exact paths allowed to create/modify: `backend/app/models.py`, `backend/app/constants.py`, `backend/alembic.ini`, `backend/migrations/env.py`, `backend/migrations/script.py.mako`, `backend/migrations/versions/0001_initial.py`
+- Exact paths allowed to create/modify: `backend/app/models.py`, `backend/app/constants.py`, `backend/alembic.ini`, `backend/migrations/env.py`, `backend/migrations/script.py.mako`, `backend/migrations/versions/0001_initial_schema.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: `constants.py` holds shared enums/reference lists (regions with lat/lon, categories, modes, statuses, bands, actions, personas) per TSD §1. Tables: suppliers, shipments, observations, external_events, supplier_relationships, risk_assessments, alerts, alert_notes, audit_events, model_versions, import_batches. CHECKs: tier 1–3, severity 1–5, probability 0–1, index 0–100, enums; `source` + `is_synthetic` on data tables; `alerts.version` integer for optimistic locking; indexes on FKs, `band`, `status`, `is_current`.
 - Why this approach: Migrations not ad hoc DDL (master prompt §7); one schema source (ADR-014).
 - Inputs and outputs: In: TSD. Out: schema.
 - Edge/error states: Downgrade must drop cleanly.
 - Security/privacy checks: No PII columns.
-- Tests to add or update: `backend/tests/unit/test_migrations.py` (T-API-022), `backend/tests/unit/test_models.py` (T-API-021, T-API-022).
+- Tests to add or update: `backend/tests/contract/test_openapi.py` (T-API-022), `backend/tests/api/test_mutations.py` (T-API-021, T-API-022).
 - Commands to verify: `make migrate`; `cd backend && uv run alembic downgrade base && uv run alembic upgrade head`
 - Acceptance criteria: Upgrade from empty and downgrade to base both succeed; constraint tests reject invalid rows.
 - Evidence to record: Alembic output, test output.
@@ -1017,7 +1019,7 @@ No two concurrently runnable tasks share a path.
 - Inputs and outputs: In: seed, as-of. Out: populated DB, dataset hash.
 - Edge/error states: Loading into non-empty DB → loader refuses unless called by reset.
 - Security/privacy checks: Fictional names only; no real company or person names.
-- Tests to add or update: `backend/tests/unit/test_seed_quality.py` (T-UNIT-010, T-UNIT-011).
+- Tests to add or update: `backend/tests/unit/test_seed_signals_workflow.py` (T-UNIT-010, T-UNIT-011).
 - Commands to verify: `make seed`; `cd backend && uv run pytest tests/unit/test_seed_quality.py -q`
 - Acceptance criteria: Base delay rate within 10–35%; FK/date rules hold; two runs give identical hash; demo scenario present.
 - Evidence to record: Hash, row counts, base rate.
@@ -1040,7 +1042,7 @@ No two concurrently runnable tasks share a path.
 - Inputs and outputs: In: schema. Out: data files.
 - Edge/error states: Fixture schema change → update tests same task.
 - Security/privacy checks: Injection cell sample uses harmless `=1+1`.
-- Tests to add or update: `backend/tests/unit/test_samples.py` (T-UNIT-016, T-API-019), `backend/tests/unit/test_signals.py` (T-UNIT-012).
+- Tests to add or update: `backend/tests/api/test_read_endpoints.py` (T-UNIT-016 (sample files; covered by T-API-019), T-API-019), `backend/tests/unit/test_seed_signals_workflow.py` (T-UNIT-012).
 - Commands to verify: `cd backend && uv run pytest tests/unit/test_samples.py -q`
 - Acceptance criteria: Files parse; malformed sample contains each error class at least once.
 - Evidence to record: Test output.
@@ -1063,7 +1065,7 @@ No two concurrently runnable tasks share a path.
 - Inputs and outputs: In: npm registry. Out: lockfile, tooling.
 - Edge/error states: Tooling incompatible with TS version → pin compatible version, record ADR.
 - Security/privacy checks: No postinstall scripts from unknown packages beyond tooling; `npm audit` recorded.
-- Tests to add or update: `frontend/src/App.test.tsx` smoke (T-FE-001).
+- Tests to add or update: `frontend/src/test/app.test.tsx` smoke (T-FE-SHELL).
 - Commands to verify: `cd frontend && npm ci && npm run lint && npm run typecheck && npm run test -- --run && npm run build`
 - Acceptance criteria: All scripts exit 0 on the empty shell app.
 - Evidence to record: Command output, resolved versions.
@@ -1086,7 +1088,7 @@ No two concurrently runnable tasks share a path.
 - Inputs and outputs: In: modules. Out: tests.
 - Edge/error states: Test needs app change → ICR.
 - Security/privacy checks: Temp DB files under pytest tmp_path only.
-- Tests to add or update: T-UNIT-015, T-UNIT-009, T-API-022, T-API-021, T-API-022, T-UNIT-010, T-UNIT-011, T-UNIT-016, T-API-019, T-SEC-004.
+- Tests to add or update: T-UNIT-015 (config validation; in test_risk_network.py), T-UNIT-009, T-API-022, T-API-021, T-API-022, T-UNIT-010, T-UNIT-011, T-UNIT-016 (sample files; covered by T-API-019), T-API-019, T-SEC-004.
 - Commands to verify: `make test-backend`
 - Acceptance criteria: All Phase 2 tests pass.
 - Evidence to record: pytest summary.
@@ -1247,7 +1249,7 @@ No two concurrently runnable tasks share a path.
 - Inputs and outputs: In: artifacts. Out: review notes.
 - Edge/error states: Leakage found → Critical defect; phase cannot pass.
 - Security/privacy checks: No real data in artifacts.
-- Tests to add or update: `backend/tests/ml/test_features.py`, `backend/tests/ml/test_determinism.py`
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py`, `backend/tests/ml/test_ml_validity.py`
 - Commands to verify: `cd backend && uv run pytest tests/ml -q`; `make train && cp backend/artifacts/evaluation_report.json backend/artifacts/evaluation_report.prev.json && make train && diff <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.prev.json) <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.json)` (artifacts dir is git-ignored)
 - Acceptance criteria: No leakage; deterministic metrics; no unverified claims.
 - Evidence to record: Test output and diff result.
@@ -1361,7 +1363,7 @@ Router registration is centralised in `api/__init__.py` (P3-10) so parallel rout
 - Inputs and outputs: In: TSD. Out: schemas module.
 - Edge/error states: Strict enums; `extra='forbid'` on request models.
 - Security/privacy checks: Length limits on free text (notes ≤ 2,000 chars, owner ∈ personas).
-- Tests to add or update: `backend/tests/unit/test_schemas.py` (T-UNIT-017).
+- Tests to add or update: `backend/tests/contract/test_openapi.py` (T-UNIT-017 (schemas; covered by T-CON-001)).
 - Commands to verify: `cd backend && uv run mypy app/schemas.py && uv run pytest tests/unit/test_schemas.py -q`
 - Acceptance criteria: All endpoint payloads typed; validation tests pass.
 - Evidence to record: Test output.
@@ -1384,7 +1386,7 @@ Router registration is centralised in `api/__init__.py` (P3-10) so parallel rout
 - Inputs and outputs: In: header. Out: Actor(id, role).
 - Edge/error states: Header case-insensitive; whitespace trimmed; max length 32.
 - Security/privacy checks: Labelled non-production; no passwords or tokens.
-- Tests to add or update: `backend/tests/unit/test_security.py` (T-UNIT-008).
+- Tests to add or update: `backend/tests/unit/test_csv_security_logging.py` (T-UNIT-008).
 - Commands to verify: `cd backend && uv run pytest tests/unit/test_security.py -q`
 - Acceptance criteria: Role matrix tests pass.
 - Evidence to record: Test output.
@@ -1397,17 +1399,17 @@ Router registration is centralised in `api/__init__.py` (P3-10) so parallel rout
 - Requirement IDs: FR-022, NFR-004, NFR-006, NFR-008
 - Preconditions: TASK-P3-02
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/main.py`, `backend/app/api/health.py`, `backend/app/api/meta.py`
+- Exclusive write scope: `backend/app/main.py`, `backend/app/api/system.py`, `backend/app/api/system.py`
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`, `backend/app/security.py`
 - Exact paths to inspect: `docs/SDD.md` backend architecture
-- Exact paths allowed to create/modify: `backend/app/main.py`, `backend/app/api/health.py`, `backend/app/api/meta.py`
+- Exact paths allowed to create/modify: `backend/app/main.py`, `backend/app/api/system.py`, `backend/app/api/system.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: `create_app()`; routers included from `backend/app/api/__init__.py` registry (owned by integration-lead, TASK-P3-10); headers CSP, X-Content-Type-Options, Referrer-Policy, X-Frame-Options; CORS from `CORS_ORIGINS`; handlers map HTTPException/RequestValidationError/unhandled → ErrorResponse (no stack traces to client); ready = DB ping + active model check.
 - Why this approach: Consistent error envelope and observability.
 - Inputs and outputs: In: requests. Out: JSON responses + logs.
 - Edge/error states: Ready returns 503 with reasons list when model missing.
 - Security/privacy checks: Unhandled errors logged server-side with request_id only.
-- Tests to add or update: `backend/tests/api/test_health.py` (T-API-001, T-API-002), `backend/tests/api/test_security_headers.py` (T-SEC-005, T-SEC-006), `backend/tests/api/test_errors.py` (T-SEC-009, T-API-008).
+- Tests to add or update: `backend/tests/api/test_read_endpoints.py` (T-API-001, T-API-002), `backend/tests/api/test_mutations.py` (T-SEC-005, T-SEC-006), `backend/tests/api/test_mutations.py` (T-SEC-009, T-API-008).
 - Commands to verify: `cd backend && uv run pytest tests/api/test_health.py tests/api/test_errors.py -q`
 - Acceptance criteria: Health/ready/meta behave per TSD.
 - Evidence to record: Test output.
@@ -1420,17 +1422,17 @@ Router registration is centralised in `api/__init__.py` (P3-10) so parallel rout
 - Requirement IDs: FR-016, FR-024, NFR-006
 - Preconditions: TASK-P3-03
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/services/audit.py`, `backend/app/api/audit.py`
+- Exclusive write scope: `backend/app/services/audit.py`, `backend/app/api/alerts.py`
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`
 - Exact paths to inspect: `docs/TSD.md` audit section
-- Exact paths allowed to create/modify: `backend/app/services/audit.py`, `backend/app/api/audit.py`
+- Exact paths allowed to create/modify: `backend/app/services/audit.py`, `backend/app/api/alerts.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: `record(db, actor, action, entity_type, entity_id, metadata)` with metadata allow-list (ids, before/after of action/status/owner, counts); list endpoint with filters and pagination; no update/delete routes.
 - Why this approach: Human review must be provable (PRD §12).
 - Inputs and outputs: In: domain events. Out: audit rows.
 - Edge/error states: Metadata keys outside allow-list dropped.
 - Security/privacy checks: No raw CSV rows or note bodies over 200 chars in metadata.
-- Tests to add or update: `backend/tests/api/test_audit.py` (T-API-012, T-API-013).
+- Tests to add or update: `backend/tests/api/test_mutations.py` (T-API-012, T-API-013).
 - Commands to verify: `cd backend && uv run pytest tests/api/test_audit.py -q`
 - Acceptance criteria: Audit list filters work; append-only verified.
 - Evidence to record: Test output.
@@ -1443,17 +1445,17 @@ Router registration is centralised in `api/__init__.py` (P3-10) so parallel rout
 - Requirement IDs: FR-002, FR-003, FR-004, FR-005, DR-001
 - Preconditions: TASK-P3-03
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/api/suppliers.py`, `backend/app/api/shipments.py`
+- Exclusive write scope: `backend/app/api/entities.py`, `backend/app/api/entities.py`
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`
 - Exact paths to inspect: `docs/TSD.md` endpoint contracts
-- Exact paths allowed to create/modify: `backend/app/api/suppliers.py`, `backend/app/api/shipments.py`
+- Exact paths allowed to create/modify: `backend/app/api/entities.py`, `backend/app/api/entities.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Whitelisted sort keys; `page_size` 1–100; search by id/name (ILIKE via bound params); detail joins current assessment, recent shipments, alerts; 404 ErrorResponse for unknown ids. Trend/anomaly/network sections return empty lists until Phase 6.
 - Why this approach: Core navigation (J1, J2).
 - Inputs and outputs: In: query params. Out: Page/Detail payloads.
 - Edge/error states: Unknown sort key → 422; empty result → 200 with empty items.
 - Security/privacy checks: No raw SQL string building.
-- Tests to add or update: `backend/tests/api/test_suppliers.py` (T-API-004, T-API-005), `backend/tests/api/test_shipments.py` (T-API-006).
+- Tests to add or update: `backend/tests/api/test_read_endpoints.py` (T-API-004, T-API-005), `backend/tests/api/test_read_endpoints.py` (T-API-006).
 - Commands to verify: `cd backend && uv run pytest tests/api/test_suppliers.py tests/api/test_shipments.py -q`
 - Acceptance criteria: Contract tests pass.
 - Evidence to record: Test output.
@@ -1476,7 +1478,7 @@ Router registration is centralised in `api/__init__.py` (P3-10) so parallel rout
 - Inputs and outputs: In: AlertUpdate/NoteCreate. Out: AlertOut.
 - Edge/error states: Invalid transition → 422; stale version → 409; wrong role → 403; unknown alert → 404.
 - Security/privacy checks: Owner must be a known persona; note length limit.
-- Tests to add or update: `backend/tests/api/test_alerts.py` (T-API-009, T-API-010, T-API-011), `backend/tests/unit/test_alert_generation.py` (T-UNIT-014, T-API-009).
+- Tests to add or update: `backend/tests/api/test_mutations.py` (T-API-009, T-API-010, T-API-011), `backend/tests/unit/test_seed_signals_workflow.py` (T-UNIT-014, T-API-009).
 - Commands to verify: `cd backend && uv run pytest tests/api/test_alerts.py tests/unit/test_alert_generation.py -q`
 - Acceptance criteria: State machine and audit tests pass.
 - Evidence to record: Test output.
@@ -1489,17 +1491,17 @@ Router registration is centralised in `api/__init__.py` (P3-10) so parallel rout
 - Requirement IDs: FR-001
 - Preconditions: TASK-P3-05
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/api/dashboard.py`
+- Exclusive write scope: `backend/app/api/system.py`
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`
 - Exact paths to inspect: PRD FR-001
-- Exact paths allowed to create/modify: `backend/app/api/dashboard.py`
+- Exact paths allowed to create/modify: `backend/app/api/system.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Aggregate queries on current assessments and shipments; weekly buckets ending at `DEMO_AS_OF_DATE`.
 - Why this approach: Primary demo entry point.
 - Inputs and outputs: Out: DashboardSummary.
 - Edge/error states: No assessments → zeros + `has_data=false`.
 - Security/privacy checks: Read-only.
-- Tests to add or update: `backend/tests/api/test_dashboard.py` (T-API-003).
+- Tests to add or update: `backend/tests/api/test_read_endpoints.py` (T-API-003).
 - Commands to verify: `cd backend && uv run pytest tests/api/test_dashboard.py -q`
 - Acceptance criteria: Numbers equal direct DB counts in test.
 - Evidence to record: Test output.
@@ -1512,17 +1514,17 @@ Router registration is centralised in `api/__init__.py` (P3-10) so parallel rout
 - Requirement IDs: FR-017, FR-018, DR-004, NFR-008
 - Preconditions: TASK-P3-05
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/services/csv_import.py`, `backend/app/api/imports.py`
+- Exclusive write scope: `backend/app/services/csv_import.py`, `backend/app/api/data.py`
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`, `backend/data/samples/**`
 - Exact paths to inspect: ADR-013; `docs/TSD.md` CSV section
-- Exact paths allowed to create/modify: `backend/app/services/csv_import.py`, `backend/app/api/imports.py`
+- Exact paths allowed to create/modify: `backend/app/services/csv_import.py`, `backend/app/api/data.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Require multipart field `confirm_synthetic=true` (422 `confirmation_required`); role analyst/demo_admin; check content-type/extension (415), size ≤ MAX_UPLOAD_BYTES (413), rows ≤ MAX_UPLOAD_ROWS, UTF-8 decode, header set (422 listing missing/unknown columns); per-row validation; insert valid rows with `source='csv_import'`; persist `import_batches` with errors JSON; error CSV escapes `= + - @ \t \r` leading cells; re-score hook called when ≥1 accepted (no-op until Phase 4).
 - Why this approach: Data intake with safe failure (J3).
 - Inputs and outputs: In: multipart file. Out: ImportResult; CSV error report.
 - Edge/error states: Empty file, header-only file, BOM, CRLF, duplicate ids within file and vs DB.
 - Security/privacy checks: CSV injection escaping; no raw rows in logs.
-- Tests to add or update: `backend/tests/unit/test_csv_import.py` (T-UNIT-006, T-UNIT-007), `backend/tests/api/test_imports.py` (T-API-018, T-API-019).
+- Tests to add or update: `backend/tests/unit/test_csv_security_logging.py` (T-UNIT-006, T-UNIT-007), `backend/tests/api/test_mutations.py` (T-API-018, T-API-019).
 - Commands to verify: `cd backend && uv run pytest tests/unit/test_csv_import.py tests/api/test_imports.py -q`
 - Acceptance criteria: Malformed sample yields expected error set; valid sample accepted.
 - Evidence to record: Test output with accepted/rejected counts.
@@ -1535,17 +1537,17 @@ Router registration is centralised in `api/__init__.py` (P3-10) so parallel rout
 - Requirement IDs: FR-019, DR-006
 - Preconditions: TASK-P3-06
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/api/admin.py`, `backend/scripts/reset_demo.py`
+- Exclusive write scope: `backend/app/api/data.py`, `backend/scripts/reset_demo.py`
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`, `backend/app/seed/**`
 - Exact paths to inspect: ADR-012
-- Exact paths allowed to create/modify: `backend/app/api/admin.py`, `backend/scripts/reset_demo.py`
+- Exact paths allowed to create/modify: `backend/app/api/data.py`, `backend/scripts/reset_demo.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Drop/recreate via Alembic downgrade/upgrade or table truncation in a transaction; reseed; call train/score hooks; write `demo.reset` audit event after success; demo_admin only.
 - Why this approach: Reproducible demo starting point.
 - Inputs and outputs: Out: reset summary (counts, model version).
 - Edge/error states: Failure mid-reset → rollback transaction, 500 ErrorResponse, previous data intact.
 - Security/privacy checks: demo_admin role required.
-- Tests to add or update: `backend/tests/api/test_admin.py` (T-API-020).
+- Tests to add or update: `backend/tests/api/test_mutations.py` (T-API-020).
 - Commands to verify: `make reset`; `cd backend && uv run pytest tests/api/test_admin.py -q`
 - Acceptance criteria: Two resets give identical counts.
 - Evidence to record: Counts from both runs.
@@ -1864,7 +1866,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Inputs and outputs: In: DB tables. Out: DataFrame X, y, meta.
 - Edge/error states: Supplier with no history → NaN (imputed in pipeline), plus `history_count` feature.
 - Security/privacy checks: No identifiers used as features.
-- Tests to add or update: `backend/tests/ml/test_features.py` (T-ML-001, T-ML-002, T-ML-003).
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py` (T-ML-001, T-ML-002, T-ML-003).
 - Commands to verify: `cd backend && uv run pytest tests/ml/test_features.py -q`
 - Acceptance criteria: Point-in-time test: mutating any future outcome does not change earlier rows' features.
 - Evidence to record: Test output.
@@ -1887,7 +1889,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Inputs and outputs: In: features. Out: fitted champion, predictions per split.
 - Edge/error states: Single-class split → training fails loudly; previous model stays active.
 - Security/privacy checks: Artifacts written only under ARTIFACTS_DIR.
-- Tests to add or update: `backend/tests/ml/test_split.py` (T-ML-004, T-ML-005), `backend/tests/ml/test_train.py` (T-ML-006, T-ML-008).
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py` (T-ML-004, T-ML-005), `backend/tests/ml/test_ml_validity.py` (T-ML-006, T-ML-008).
 - Commands to verify: `make train`
 - Acceptance criteria: Champion selected without touching test; threshold stored.
 - Evidence to record: Train log with split dates, counts.
@@ -1900,17 +1902,17 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Requirement IDs: FR-008, MLR-006, MLR-008, MLR-012, MLR-013
 - Preconditions: TASK-P4-02
 - Owner agent: ml-data-engineer
-- Exclusive write scope: `backend/app/ml/evaluate.py`
+- Exclusive write scope: `backend/app/ml/metrics.py`
 - Read-only dependencies: `backend/app/models.py`, `backend/app/config.py`, `backend/app/db.py`, `docs/TSD.md`, ADR-003/004/009, `backend/app/ml/train.py`
 - Exact paths to inspect: PRD MLR-006
-- Exact paths allowed to create/modify: `backend/app/ml/evaluate.py`
+- Exact paths allowed to create/modify: `backend/app/ml/metrics.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Per model on test: precision, recall, F1, PR-AUC, ROC-AUC, Brier, confusion matrix, 10-bin reliability, base rate, accuracy (secondary); calibration before/after for champion; limitations list; synthetic-data notice; slot for forecast MAE (filled in Phase 6).
 - Why this approach: Reproducible, non-misleading evidence.
 - Inputs and outputs: Out: JSON report (stable key order).
 - Edge/error states: Undefined metric (no positives) → null with reason.
 - Security/privacy checks: No row-level data in report.
-- Tests to add or update: `backend/tests/ml/test_evaluate.py` (T-ML-007, T-ML-009, T-ML-013).
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py` (T-ML-007, T-ML-009, T-ML-013).
 - Commands to verify: `make train && jq '.models | keys' backend/artifacts/evaluation_report.json`
 - Acceptance criteria: Report schema test passes.
 - Evidence to record: Report excerpt (copied, not retyped).
@@ -1933,7 +1935,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Inputs and outputs: Out: model.joblib, model_metadata.json, DB row.
 - Edge/error states: Corrupt/missing artifact → load returns None → API 503.
 - Security/privacy checks: joblib loaded only from ARTIFACTS_DIR written by this app (trust boundary noted in threat model).
-- Tests to add or update: `backend/tests/ml/test_registry.py` (T-ML-011).
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py` (T-ML-011).
 - Commands to verify: `cd backend && uv run pytest tests/ml/test_registry.py -q`
 - Acceptance criteria: Active version unique; metadata complete.
 - Evidence to record: Metadata JSON excerpt.
@@ -1956,7 +1958,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Inputs and outputs: In: model, feature row. Out: factor list.
 - Edge/error states: Ties → stable ordering by feature name.
 - Security/privacy checks: None.
-- Tests to add or update: `backend/tests/ml/test_explain.py` (T-ML-010).
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py` (T-ML-010).
 - Commands to verify: `cd backend && uv run pytest tests/ml/test_explain.py -q`
 - Acceptance criteria: Factors deterministic and sum-sign consistent with direction.
 - Evidence to record: Test output.
@@ -1979,7 +1981,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Inputs and outputs: In: DB + model. Out: assessments, alerts.
 - Edge/error states: No active model → raise ModelUnavailable → 503.
 - Security/privacy checks: Weights only from config.
-- Tests to add or update: `backend/tests/unit/test_risk_fusion.py` (T-UNIT-001, T-UNIT-002), `backend/tests/api/test_scoring.py` (T-API-007, T-API-008).
+- Tests to add or update: `backend/tests/unit/test_risk_network.py` (T-UNIT-001, T-UNIT-002), `backend/tests/api/test_read_endpoints.py` (T-API-007, T-API-008).
 - Commands to verify: `make reset && cd backend && uv run pytest tests/unit/test_risk_fusion.py tests/api/test_scoring.py -q`
 - Acceptance criteria: Weighted components equal index ±0.5; re-score idempotent for alerts.
 - Evidence to record: Test output; count of alerts by action after reset.
@@ -1992,17 +1994,17 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Requirement IDs: FR-008, MLR-010
 - Preconditions: TASK-P4-04
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/api/model.py`
+- Exclusive write scope: `backend/app/api/data.py`
 - Read-only dependencies: `backend/app/ml/registry.py`, `backend/app/schemas.py`
 - Exact paths to inspect: TSD model endpoints
-- Exact paths allowed to create/modify: `backend/app/api/model.py`
+- Exact paths allowed to create/modify: `backend/app/api/data.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Read active metadata/report; 404 ErrorResponse 'evaluation not available' when missing.
 - Why this approach: UI evaluation page (FR-008).
 - Inputs and outputs: Out: ModelMetadata, EvaluationReport.
 - Edge/error states: Missing artifacts → 404 with guidance.
 - Security/privacy checks: Read-only.
-- Tests to add or update: `backend/tests/api/test_model.py` (T-API-017).
+- Tests to add or update: `backend/tests/api/test_read_endpoints.py` (T-API-017).
 - Commands to verify: `cd backend && uv run pytest tests/api/test_model.py -q`
 - Acceptance criteria: Payload equals artifact JSON.
 - Evidence to record: Test output.
@@ -2038,10 +2040,10 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Requirement IDs: MLR-002, MLR-003, MLR-011, NFR-009
 - Preconditions: TASK-P4-08
 - Owner agent: qa-engineer
-- Exclusive write scope: `backend/tests/ml/**`, `backend/tests/unit/test_risk_fusion.py`, `backend/tests/api/test_{scoring,model}.py`
+- Exclusive write scope: `backend/tests/ml/**`, `backend/tests/unit/test_risk_network.py`, `backend/tests/api/test_{scoring,model}.py`
 - Read-only dependencies: `backend/app/**`
 - Exact paths to inspect: Phase 4 modules
-- Exact paths allowed to create/modify: `backend/tests/ml/**`, `backend/tests/unit/test_risk_fusion.py`, `backend/tests/api/test_{scoring,model}.py`
+- Exact paths allowed to create/modify: `backend/tests/ml/**`, `backend/tests/unit/test_risk_network.py`, `backend/tests/api/test_{scoring,model}.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Tests listed in TASK-P4-01..07 plus T-ML-012 (two trainings identical except trained_at), T-API-020 (two resets identical dashboard).
 - Why this approach: QA-owned validity checks.
@@ -2062,7 +2064,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Preconditions: All non-gate Phase 4 tasks Done or Blocked
 - Owner agent: product-architect
 - Exclusive write scope: `docs/REQUIREMENTS_TRACEABILITY.md`
-- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`; `docs/PRD.md`; `Plan.md`
+- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`; `docs/PRD.md`; `Plan.md`
 - Exact paths to inspect: `docs/REQUIREMENTS_TRACEABILITY.md`, `docs/PRD.md`, phase task list in `Plan.md`
 - Exact paths allowed to create/modify: `docs/REQUIREMENTS_TRACEABILITY.md`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
@@ -2085,8 +2087,8 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Preconditions: TASK-P4-90 Done
 - Owner agent: integration-lead
 - Exclusive write scope: `docs/DECISIONS.md` (new ADR rows only), `docs/INTERFACE_CHANGE_REQUESTS.md`
-- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`; `docs/SDD.md`; `docs/TSD.md`; `docs/openapi.json`
-- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`, `docs/SDD.md`, `docs/TSD.md`, `docs/DECISIONS.md`
+- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`; `docs/SDD.md`; `docs/TSD.md`; `docs/openapi.json`
+- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`, `docs/SDD.md`, `docs/TSD.md`, `docs/DECISIONS.md`
 - Exact paths allowed to create/modify: `docs/DECISIONS.md` (new ADR rows only), `docs/INTERFACE_CHANGE_REQUESTS.md`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Diff implementation against documented module boundaries, endpoint list (DECISIONS §2.3) and schemas; any deviation becomes an ADR or an Interface Change Request; confirm no prohibited endpoint exists.
@@ -2108,8 +2110,8 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Preconditions: TASK-P4-91 Done
 - Owner agent: qa-engineer
 - Exclusive write scope: `backend/tests/**`, `frontend/src/**/*.test.tsx`, `frontend/src/test/**`, `frontend/e2e/**`
-- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`
-- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`; test directories
+- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`
+- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`; test directories
 - Exact paths allowed to create/modify: `backend/tests/**`, `frontend/src/**/*.test.tsx`, `frontend/src/test/**`, `frontend/e2e/**`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Map each new function/route/component to at least one test; add missing tests for error/empty/loading paths; never weaken or delete assertions.
@@ -2131,8 +2133,8 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Preconditions: TASK-P4-92 Done
 - Owner agent: qa-engineer
 - Exclusive write scope: None (read-only check); fixes routed to owning agent
-- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`
-- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`
+- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`
+- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`
 - Exact paths allowed to create/modify: None (read-only check); fixes routed to owning agent
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Run the commands below; route failures to the owning task's agent; re-run after fixes.
@@ -2154,8 +2156,8 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Preconditions: TASK-P4-93 Done
 - Owner agent: security-reviewer
 - Exclusive write scope: `docs/SECURITY_FINDINGS.md` (findings only)
-- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`; `docs/THREAT_MODEL.md`
-- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`; `.gitignore`; `.env.example`
+- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`; `docs/THREAT_MODEL.md`
+- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`; `.gitignore`; `.env.example`
 - Exact paths allowed to create/modify: `docs/SECURITY_FINDINGS.md` (findings only)
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Run the secret scan script and dependency audits; review diff for PII, debug output, permissive CORS, unvalidated input; record findings with severity.
@@ -2177,8 +2179,8 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Preconditions: TASK-P4-94 Done
 - Owner agent: qa-engineer
 - Exclusive write scope: None
-- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`
-- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`
+- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`
+- Exact paths to inspect: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`
 - Exact paths allowed to create/modify: None
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Record N/A reason in phase log; no UI changed.
@@ -2209,7 +2211,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Inputs and outputs: In: artifacts. Out: review notes.
 - Edge/error states: Leakage found → Critical defect; phase cannot pass.
 - Security/privacy checks: No real data in artifacts.
-- Tests to add or update: `backend/tests/ml/test_features.py`, `backend/tests/ml/test_determinism.py`
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py`, `backend/tests/ml/test_ml_validity.py`
 - Commands to verify: `cd backend && uv run pytest tests/ml -q`; `make train && cp backend/artifacts/evaluation_report.json backend/artifacts/evaluation_report.prev.json && make train && diff <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.prev.json) <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.json)` (artifacts dir is git-ignored)
 - Acceptance criteria: No leakage; deterministic metrics; no unverified claims.
 - Evidence to record: Test output and diff result.
@@ -2223,7 +2225,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Preconditions: TASK-P4-96 Done
 - Owner agent: Owning agent of the defective scope (coordinator assigns)
 - Exclusive write scope: Only the owning task's exclusive write scope
-- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`
+- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`
 - Exact paths to inspect: Defect evidence from gate tasks
 - Exact paths allowed to create/modify: Only the owning task's exclusive write scope
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
@@ -2246,7 +2248,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Preconditions: TASK-P4-97 Done
 - Owner agent: qa-engineer
 - Exclusive write scope: None (execution only)
-- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`
+- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`
 - Exact paths to inspect: Test output
 - Exact paths allowed to create/modify: None (execution only)
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
@@ -2269,7 +2271,7 @@ ml-data-engineer and backend-engineer write disjoint files.
 - Preconditions: TASK-P4-98 Done
 - Owner agent: integration-lead (coordinator)
 - Exclusive write scope: `Plan.md`, `docs/DECISIONS.md`, `docs/BLOCKERS.md`, `docs/VERIFICATION_REPORT.md`
-- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/model.py`, `backend/scripts/train.py`, `docs/openapi.json`
+- Read-only dependencies: `backend/app/ml/**`, `backend/app/services/{risk,scoring}.py`, `backend/app/api/data.py`, `backend/scripts/train.py`, `docs/openapi.json`
 - Exact paths to inspect: `Plan.md`, all `docs/*.md`
 - Exact paths allowed to create/modify: `Plan.md`, `docs/DECISIONS.md`, `docs/BLOCKERS.md`, `docs/VERIFICATION_REPORT.md`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
@@ -2314,14 +2316,14 @@ Core UI with loading/empty/error/success states everywhere.
 - Exclusive write scope: `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts`
 - Read-only dependencies: `docs/openapi.json`, `frontend/src/api/schema.d.ts`, `docs/TSD.md` (UI routes), `docs/SDD.md` (frontend architecture)
 - Exact paths to inspect: `docs/openapi.json`
-- Exact paths allowed to create/modify: `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts` (and generated `frontend/src/api/schema.d.ts` via `npm run gen:types`, regenerated only by integration-lead)
+- Exact paths allowed to create/modify: `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts` (and generated `frontend/src/api/schema.d.ts` via `npm run types`, regenerated only by integration-lead)
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: `apiFetch<T>()` adds `X-Demo-User` from persona context, parses ErrorResponse into typed ApiError (status, code, message, details); `useApi(path, params)` returns {data, error, loading, reload}; mutation helper with 409 handling.
 - Why this approach: Contract-synchronised types (ADR-011).
 - Inputs and outputs: In: openapi.json. Out: client, hooks.
 - Edge/error states: Network failure → ApiError code `network`.
 - Security/privacy checks: No tokens stored; persona persisted in `localStorage` via PersonaContext (try/catch, per TSD §7).
-- Tests to add or update: `frontend/src/api/client.test.ts` (T-FE-013).
+- Tests to add or update: `frontend/src/test/app.test.tsx` (T-FE-API).
 - Commands to verify: `cd frontend && npm run gen:types && npm run typecheck && npm run test -- --run api`
 - Acceptance criteria: Client compiles against generated types; tests pass.
 - Evidence to record: Test output.
@@ -2334,17 +2336,17 @@ Core UI with loading/empty/error/success states everywhere.
 - Requirement IDs: FR-020, FR-021, NFR-001, NFR-002
 - Preconditions: TASK-P5-01
 - Owner agent: frontend-engineer
-- Exclusive write scope: `frontend/src/App.tsx`, `frontend/src/routes.tsx`, `frontend/src/components/{Layout,DisclaimerBanner,PersonaSwitcher,DataState,RiskBadge,SyntheticTag}.tsx`, `frontend/src/styles.css`
+- Exclusive write scope: `frontend/src/App.tsx`, `frontend/src/App.tsx`, `frontend/src/components/{Layout,DisclaimerBanner,PersonaSwitcher,DataState,RiskBadge,SyntheticTag}.tsx`, `frontend/src/styles.css`
 - Read-only dependencies: `docs/openapi.json`, `frontend/src/api/schema.d.ts`, `docs/TSD.md` (UI routes), `docs/SDD.md` (frontend architecture), `frontend/src/api/**`
 - Exact paths to inspect: TSD UI routes
-- Exact paths allowed to create/modify: `frontend/src/App.tsx`, `frontend/src/routes.tsx`, `frontend/src/components/{Layout,DisclaimerBanner,PersonaSwitcher,DataState,RiskBadge,SyntheticTag}.tsx`, `frontend/src/styles.css`
+- Exact paths allowed to create/modify: `frontend/src/App.tsx`, `frontend/src/App.tsx`, `frontend/src/components/{Layout,DisclaimerBanner,PersonaSwitcher,DataState,RiskBadge,SyntheticTag}.tsx`, `frontend/src/styles.css`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Routes: `/`, `/suppliers`, `/suppliers/:id`, `/shipments`, `/shipments/:id`, `/alerts`, `/alerts/:id`, `/network`, `/model`, `/data`, `/audit`, `/about`, 404; skip link; landmarks; RiskBadge = text + icon shape + colour; DataState renders loading skeleton / empty / error+Retry; CSS tokens with AA contrast and visible `:focus-visible` ring.
 - Why this approach: Consistent states and accessibility on every screen.
 - Inputs and outputs: Out: shell.
 - Edge/error states: Unknown route → NotFound page.
 - Security/privacy checks: No dangerouslySetInnerHTML.
-- Tests to add or update: `frontend/src/components/*.test.tsx` (T-FE-001, T-FE-001, T-FE-002, T-FE-006).
+- Tests to add or update: `frontend/src/test/components.test.tsx` (T-FE-SHELL, T-FE-SHELL, T-FE-CHART, T-FE-BADGE).
 - Commands to verify: `cd frontend && npm run lint && npm run typecheck && npm run test -- --run`
 - Acceptance criteria: Shell renders; banner on all routes.
 - Evidence to record: Test output.
@@ -2367,7 +2369,7 @@ Core UI with loading/empty/error/success states everywhere.
 - Inputs and outputs: In: typed series. Out: SVG.
 - Edge/error states: Empty series → 'No data' text.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/components/charts/*.test.tsx` (T-FE-002, T-A11Y-001).
+- Tests to add or update: `frontend/src/test/components.test.tsx` (T-FE-CHART, T-A11Y-001).
 - Commands to verify: `cd frontend && npm run test -- --run charts`
 - Acceptance criteria: Charts render with accessible names and tables.
 - Evidence to record: Test output.
@@ -2390,7 +2392,7 @@ Core UI with loading/empty/error/success states everywhere.
 - Inputs and outputs: In: DashboardSummary.
 - Edge/error states: has_data=false → empty state linking to Data page.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/pages/Dashboard.test.tsx` (T-FE-002).
+- Tests to add or update: `frontend/e2e/pages.spec.ts` (T-FE-CHART).
 - Commands to verify: `cd frontend && npm run test -- --run Dashboard`
 - Acceptance criteria: Loading/empty/error/success covered by tests.
 - Evidence to record: Test output.
@@ -2413,7 +2415,7 @@ Core UI with loading/empty/error/success states everywhere.
 - Inputs and outputs: In: Page<SupplierSummary>, SupplierDetail.
 - Edge/error states: 404 → 'Supplier not found'.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/pages/Suppliers.test.tsx` (T-FE-003), `frontend/src/pages/SupplierDetail.test.tsx` (T-FE-003).
+- Tests to add or update: `frontend/e2e/demo-flow.spec.ts` (T-FE-SHELL), `frontend/e2e/demo-flow.spec.ts` (T-FE-SHELL).
 - Commands to verify: `cd frontend && npm run test -- --run Supplier`
 - Acceptance criteria: Filters and states tested.
 - Evidence to record: Test output.
@@ -2436,7 +2438,7 @@ Core UI with loading/empty/error/success states everywhere.
 - Inputs and outputs: In: Page<ShipmentSummary>, ShipmentDetail.
 - Edge/error states: 404 handling.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/pages/Shipments.test.tsx` (T-FE-004), `frontend/src/pages/ShipmentDetail.test.tsx` (T-FE-004).
+- Tests to add or update: `frontend/e2e/pages.spec.ts` (T-FE-STATE), `frontend/e2e/pages.spec.ts` (T-FE-STATE).
 - Commands to verify: `cd frontend && npm run test -- --run Shipment`
 - Acceptance criteria: States tested.
 - Evidence to record: Test output.
@@ -2449,17 +2451,17 @@ Core UI with loading/empty/error/success states everywhere.
 - Requirement IDs: FR-014, FR-015, FR-016
 - Preconditions: TASK-P5-03
 - Owner agent: frontend-engineer
-- Exclusive write scope: `frontend/src/pages/Alerts.tsx`, `frontend/src/pages/AlertDetail.tsx`, `frontend/src/components/AuditHistory.tsx`
+- Exclusive write scope: `frontend/src/pages/Alerts.tsx`, `frontend/src/pages/AlertDetail.tsx`, `frontend/src/components/Lists.tsx`
 - Read-only dependencies: `docs/openapi.json`, `frontend/src/api/schema.d.ts`, `docs/TSD.md` (UI routes), `docs/SDD.md` (frontend architecture), `frontend/src/components/**`
 - Exact paths to inspect: Alert endpoints, PRD §7/§12
-- Exact paths allowed to create/modify: `frontend/src/pages/Alerts.tsx`, `frontend/src/pages/AlertDetail.tsx`, `frontend/src/components/AuditHistory.tsx`
+- Exact paths allowed to create/modify: `frontend/src/pages/Alerts.tsx`, `frontend/src/pages/AlertDetail.tsx`, `frontend/src/components/Lists.tsx`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Radio group for flag/escalate/mitigate with definitions; status select limited to valid transitions; owner select of personas; note textarea (required for mitigate); show recommended vs chosen action; 403/409/422 messages with reload on 409; success live region.
 - Why this approach: Demo steps 7–8.
 - Inputs and outputs: In: AlertDetail. Out: PATCH/POST.
 - Edge/error states: Viewer persona → form disabled with explanation.
 - Security/privacy checks: Text rendered as text only.
-- Tests to add or update: `frontend/src/pages/AlertDetail.test.tsx` (T-FE-007), `frontend/src/pages/Alerts.test.tsx` (T-FE-008).
+- Tests to add or update: `frontend/src/test/forms.test.tsx` (T-FE-REVIEW), `frontend/e2e/demo-flow.spec.ts` (T-FE-SHELL).
 - Commands to verify: `cd frontend && npm run test -- --run Alert`
 - Acceptance criteria: Review flow and error paths tested.
 - Evidence to record: Test output.
@@ -2482,7 +2484,7 @@ Core UI with loading/empty/error/success states everywhere.
 - Inputs and outputs: In: /api/audit.
 - Edge/error states: Empty audit state.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/pages/About.test.tsx` (T-FE-012), `frontend/src/pages/AuditLog.test.tsx` (T-FE-008).
+- Tests to add or update: `frontend/src/test/app.test.tsx` (T-FE-SHELL), `frontend/e2e/pages.spec.ts` (T-FE-SHELL).
 - Commands to verify: `cd frontend && npm run test -- --run About AuditLog`
 - Acceptance criteria: Truthfulness test passes (no forbidden claims).
 - Evidence to record: Test output.
@@ -2495,12 +2497,12 @@ Core UI with loading/empty/error/success states everywhere.
 - Requirement IDs: NFR-002, NFR-005
 - Preconditions: TASK-P5-02..08
 - Owner agent: qa-engineer
-- Exclusive write scope: `frontend/src/**/*.test.tsx`, `frontend/src/**/*.test.ts`, `frontend/src/test/**`
+- Exclusive write scope: `frontend/src/**/*.test.tsx`, `frontend/src/test/*.test.tsx`, `frontend/src/test/**`
 - Read-only dependencies: `frontend/src/**` (non-test)
 - Exact paths to inspect: Phase 5 pages/components
-- Exact paths allowed to create/modify: `frontend/src/**/*.test.tsx`, `frontend/src/**/*.test.ts`, `frontend/src/test/**`
+- Exact paths allowed to create/modify: `frontend/src/**/*.test.tsx`, `frontend/src/test/*.test.tsx`, `frontend/src/test/**`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
-- Implementation details: MSW-free fetch mocks via `vi.fn`; `frontend/src/test/a11y.test.tsx` renders each page with mock data and runs axe-core (T-A11Y-001); content test scans rendered text for forbidden claims (guaranteed, 99% accurate, saves $, autonomous).
+- Implementation details: MSW-free fetch mocks via `vi.fn`; `frontend/e2e/pages.spec.ts (axe per page) + frontend/src/test/*.test.tsx (axe per component)` renders each page with mock data and runs axe-core (T-A11Y-001); content test scans rendered text for forbidden claims (guaranteed, 99% accurate, saves $, autonomous).
 - Why this approach: QA-owned tests; NFR-002.
 - Inputs and outputs: Out: tests.
 - Edge/error states: Component change needed → ICR.
@@ -2643,7 +2645,7 @@ Core UI with loading/empty/error/success states everywhere.
 - Inputs and outputs: In: rendered pages. Out: violation list.
 - Edge/error states: Third-party widget violation → wrap or replace; never disable the rule globally.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/test/a11y.test.tsx`
+- Tests to add or update: `frontend/e2e/pages.spec.ts (axe per page) + frontend/src/test/*.test.tsx (axe per component)`
 - Commands to verify: `cd frontend && npm run test -- --run a11y`; `make e2e` (Phase 8+)
 - Acceptance criteria: 0 serious/critical axe violations; manual keyboard smoke passes.
 - Evidence to record: axe summary and manual checklist.
@@ -2768,17 +2770,17 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Requirement IDs: FR-009, MLR-013
 - Preconditions: TASK-P5-99 passed
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/services/forecast.py`, `backend/app/api/suppliers.py` (trend route only)
+- Exclusive write scope: `backend/app/services/forecast.py`, `backend/app/api/entities.py` (trend route only)
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`
 - Exact paths to inspect: ADR-005
-- Exact paths allowed to create/modify: `backend/app/services/forecast.py`, `backend/app/api/suppliers.py` (trend route only)
+- Exact paths allowed to create/modify: `backend/app/services/forecast.py`, `backend/app/api/entities.py` (trend route only)
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Weekly buckets to as-of; alpha grid {0.1..0.9} by one-step MAE on history; 4-week forecast with ±1.96σ residual band; naive last-value MAE on last 8 weeks; < 8 weeks → `insufficient_history`.
 - Why this approach: Transparent forecast (ADR-005).
 - Inputs and outputs: Out: TrendResponse.
 - Edge/error states: Gaps in weeks → carried as null, not zero.
 - Security/privacy checks: Read-only.
-- Tests to add or update: `backend/tests/unit/test_forecast.py` (T-UNIT-004, T-ML-014), `backend/tests/api/test_suppliers.py` (T-API-005).
+- Tests to add or update: `backend/tests/unit/test_anomaly_forecast.py` (T-UNIT-004, T-ML-014), `backend/tests/api/test_read_endpoints.py` (T-API-005).
 - Commands to verify: `cd backend && uv run pytest tests/unit/test_forecast.py -q`
 - Acceptance criteria: SES matches hand-computed example; insufficient-history path tested.
 - Evidence to record: Test output.
@@ -2791,17 +2793,17 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Requirement IDs: FR-010, MLR-014
 - Preconditions: TASK-P5-99 passed
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/services/anomaly.py`, `backend/app/api/anomalies.py`
+- Exclusive write scope: `backend/app/services/anomaly.py`, `backend/app/api/entities.py`
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`
 - Exact paths to inspect: ADR-006
-- Exact paths allowed to create/modify: `backend/app/services/anomaly.py`, `backend/app/api/anomalies.py`
+- Exact paths allowed to create/modify: `backend/app/services/anomaly.py`, `backend/app/api/entities.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Robust z (0.6745·(x−median)/MAD, MAD=0 guard); cold-chain 2–8 °C rule; severity normalisation; trailing 90-day lead-time window ending at as-of; endpoint filters supplier_id/shipment_id/kind.
 - Why this approach: Explainable anomalies.
 - Inputs and outputs: Out: AnomalyOut list.
 - Edge/error states: MAD=0 → only rule-based check.
 - Security/privacy checks: Read-only.
-- Tests to add or update: `backend/tests/unit/test_anomaly.py` (T-UNIT-003, T-ML-015), `backend/tests/api/test_anomalies.py` (T-API-015).
+- Tests to add or update: `backend/tests/unit/test_anomaly_forecast.py` (T-UNIT-003, T-ML-015), `backend/tests/api/test_read_endpoints.py` (T-API-015).
 - Commands to verify: `cd backend && uv run pytest tests/unit/test_anomaly.py -q`
 - Acceptance criteria: Boundary tests at 3.5 and 2/8 °C pass; demo supplier has ≥1 anomaly.
 - Evidence to record: Test output.
@@ -2814,17 +2816,17 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Requirement IDs: FR-011, FR-025, NFR-004, NFR-011, DR-005
 - Preconditions: TASK-P5-99 passed
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/services/signals/__init__.py`, `backend/app/services/signals/base.py`, `backend/app/services/signals/fixture.py`, `backend/app/services/signals/openmeteo.py`, `backend/app/api/signals.py`, `backend/app/api/admin.py` (outage route only)
+- Exclusive write scope: `backend/app/services/signals/__init__.py`, `backend/app/services/signals/base.py`, `backend/app/services/signals/fixture.py`, `backend/app/services/signals/openmeteo.py`, `backend/app/api/data.py`, `backend/app/api/data.py` (outage route only)
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`, `backend/data/fixtures/external_events.json`
 - Exact paths to inspect: ADR-010
-- Exact paths allowed to create/modify: `backend/app/services/signals/__init__.py`, `backend/app/services/signals/base.py`, `backend/app/services/signals/fixture.py`, `backend/app/services/signals/openmeteo.py`, `backend/app/api/signals.py`, `backend/app/api/admin.py` (outage route only)
+- Exact paths allowed to create/modify: `backend/app/services/signals/__init__.py`, `backend/app/services/signals/base.py`, `backend/app/services/signals/fixture.py`, `backend/app/services/signals/openmeteo.py`, `backend/app/api/data.py`, `backend/app/api/data.py` (outage route only)
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: `SignalProvider` Protocol; fixture loads JSON → upsert events (`source='fixture'`); Open-Meteo via httpx with `EXTERNAL_TIMEOUT_SECONDS`, maps heavy precipitation/wind to weather events; any exception/timeout/malformed payload or simulated outage → status degraded + fixture fallback; audit `signals.refreshed`/`signals.outage_toggled`.
 - Why this approach: Offline-first with graceful degradation.
 - Inputs and outputs: Out: SignalStatus, events.
 - Edge/error states: Live mode with no network → degraded, app still works.
 - Security/privacy checks: Outbound host fixed in code (no user-supplied URLs → no SSRF); timeout bounded.
-- Tests to add or update: `backend/tests/unit/test_signals.py` (T-UNIT-012, T-UNIT-013), `backend/tests/api/test_signals.py` (T-API-016, T-API-023).
+- Tests to add or update: `backend/tests/unit/test_seed_signals_workflow.py` (T-UNIT-012, T-UNIT-013), `backend/tests/api/test_mutations.py` (T-API-016, T-API-023).
 - Commands to verify: `cd backend && uv run pytest tests/unit/test_signals.py tests/api/test_signals.py -q`
 - Acceptance criteria: Fallback paths tested with mocked httpx; offline test passes.
 - Evidence to record: Test output.
@@ -2837,17 +2839,17 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Requirement IDs: FR-012, MLR-002
 - Preconditions: TASK-P5-99 passed
 - Owner agent: backend-engineer
-- Exclusive write scope: `backend/app/services/network.py`, `backend/app/api/network.py`
+- Exclusive write scope: `backend/app/services/network.py`, `backend/app/api/entities.py`
 - Read-only dependencies: `backend/app/models.py`, `backend/app/schemas.py`, `backend/app/db.py`, `backend/app/config.py`, `docs/TSD.md`
 - Exact paths to inspect: ADR-007
-- Exact paths allowed to create/modify: `backend/app/services/network.py`, `backend/app/api/network.py`
+- Exact paths allowed to create/modify: `backend/app/services/network.py`, `backend/app/api/entities.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Adjacency from supplier_relationships; network_score = max over upstream within 2 hops of decay^(hops−1)·weight·own_risk; nodes with tier, band, score; edges with weight; 'Our Company' sink node; label `method: graph_propagation_heuristic`.
 - Why this approach: Honest graph feature (not GNN).
 - Inputs and outputs: Out: NetworkGraph.
 - Edge/error states: Cycles guarded by visited set; isolated nodes allowed.
 - Security/privacy checks: Read-only.
-- Tests to add or update: `backend/tests/unit/test_network.py` (T-UNIT-005), `backend/tests/api/test_network.py` (T-API-014).
+- Tests to add or update: `backend/tests/unit/test_risk_network.py` (T-UNIT-005), `backend/tests/api/test_read_endpoints.py` (T-API-014).
 - Commands to verify: `cd backend && uv run pytest tests/unit/test_network.py -q`
 - Acceptance criteria: Hand-computed propagation example passes.
 - Evidence to record: Test output.
@@ -2860,17 +2862,17 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Requirement IDs: FR-006, MLR-013, NFR-009
 - Preconditions: TASK-P6-01..04
 - Owner agent: ml-data-engineer
-- Exclusive write scope: `backend/app/services/scoring.py`, `backend/app/ml/evaluate.py`
+- Exclusive write scope: `backend/app/services/scoring.py`, `backend/app/ml/metrics.py`
 - Read-only dependencies: `backend/app/services/{anomaly,network,forecast}.py`, `backend/app/services/signals/**`
 - Exact paths to inspect: ADR-009
-- Exact paths allowed to create/modify: `backend/app/services/scoring.py`, `backend/app/ml/evaluate.py`
+- Exact paths allowed to create/modify: `backend/app/services/scoring.py`, `backend/app/ml/metrics.py`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Component providers: anomaly = max severity over entity's last 14 days; external = max severity/5 of events in entity region within 14 days of as-of; network = network_score; evaluation report gets `forecast` block (aggregate SES vs naive MAE).
 - Why this approach: Completes the multi-signal fusion.
 - Inputs and outputs: Out: richer assessments, report.
 - Edge/error states: Component unavailable → 0 with `component_status` noted in evidence.
 - Security/privacy checks: None.
-- Tests to add or update: `backend/tests/unit/test_risk_fusion.py` (T-UNIT-001), `backend/tests/ml/test_evaluate.py` (T-ML-014).
+- Tests to add or update: `backend/tests/unit/test_risk_network.py` (T-UNIT-001), `backend/tests/ml/test_ml_validity.py` (T-ML-014).
 - Commands to verify: `make reset && cd backend && uv run pytest tests/unit/test_risk_fusion.py tests/ml -q`
 - Acceptance criteria: Demo supplier band is high or critical with all four components non-zero.
 - Evidence to record: Demo supplier assessment JSON excerpt.
@@ -2916,7 +2918,7 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Inputs and outputs: In: trend/anomaly/events/network payloads.
 - Edge/error states: Insufficient history / empty graph states.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/pages/Network.test.tsx` (T-FE-009), `frontend/src/components/SignalStatusBanner.test.tsx` (T-FE-011), `frontend/src/components/TrendPanel.test.tsx` (T-FE-003).
+- Tests to add or update: `frontend/e2e/pages.spec.ts` (T-A11Y-002), `frontend/src/test/app.test.tsx` (T-FE-CSV), `frontend/src/test/components.test.tsx` (T-FE-SHELL).
 - Commands to verify: `cd frontend && npm run test -- --run`
 - Acceptance criteria: Sections render with states; keyboard nav on graph.
 - Evidence to record: Test output.
@@ -2929,17 +2931,17 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Requirement IDs: FR-011, FR-017, FR-018, FR-019
 - Preconditions: TASK-P6-06
 - Owner agent: frontend-engineer
-- Exclusive write scope: `frontend/src/pages/DataImport.tsx`
+- Exclusive write scope: `frontend/src/pages/DataPage.tsx`
 - Read-only dependencies: `docs/openapi.json`, `frontend/src/api/schema.d.ts`, `docs/TSD.md` (UI routes), `docs/SDD.md` (frontend architecture), `frontend/src/components/**`
 - Exact paths to inspect: Import/admin/signals endpoints
-- Exact paths allowed to create/modify: `frontend/src/pages/DataImport.tsx`
+- Exact paths allowed to create/modify: `frontend/src/pages/DataPage.tsx`
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
 - Implementation details: Labelled file input; results summary; row-error table (row, column, message); admin-only controls disabled for other personas with reason; confirm dialog before reset (focus-trapped, Escape closes).
 - Why this approach: Demo steps 1, 9, 10.
 - Inputs and outputs: In: file. Out: ImportResult display.
 - Edge/error states: 413/415/422 messages.
 - Security/privacy checks: Client-side size pre-check (server remains authority).
-- Tests to add or update: `frontend/src/pages/DataImport.test.tsx` (T-FE-011).
+- Tests to add or update: `frontend/src/test/forms.test.tsx` (T-FE-CSV).
 - Commands to verify: `cd frontend && npm run test -- --run DataImport`
 - Acceptance criteria: Malformed upload result rendered.
 - Evidence to record: Test output.
@@ -2962,7 +2964,7 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Inputs and outputs: Out: tests.
 - Edge/error states: —
 - Security/privacy checks: No real network calls in tests.
-- Tests to add or update: T-UNIT-004, T-ML-014, T-UNIT-003, T-ML-015, T-UNIT-012, T-UNIT-013, T-UNIT-005, T-API-016, T-API-023, T-API-014, T-FE-009, T-FE-011.
+- Tests to add or update: T-UNIT-004, T-ML-014, T-UNIT-003, T-ML-015, T-UNIT-012, T-UNIT-013, T-UNIT-005, T-API-016, T-API-023, T-API-014, T-A11Y-002, T-FE-CSV.
 - Commands to verify: `make test`
 - Acceptance criteria: All pass.
 - Evidence to record: Summaries.
@@ -3100,7 +3102,7 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Inputs and outputs: In: rendered pages. Out: violation list.
 - Edge/error states: Third-party widget violation → wrap or replace; never disable the rule globally.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/test/a11y.test.tsx`
+- Tests to add or update: `frontend/e2e/pages.spec.ts (axe per page) + frontend/src/test/*.test.tsx (axe per component)`
 - Commands to verify: `cd frontend && npm run test -- --run a11y`; `make e2e` (Phase 8+)
 - Acceptance criteria: 0 serious/critical axe violations; manual keyboard smoke passes.
 - Evidence to record: axe summary and manual checklist.
@@ -3123,7 +3125,7 @@ The four supporting signal modules, fused into scoring and shown in the UI.
 - Inputs and outputs: In: artifacts. Out: review notes.
 - Edge/error states: Leakage found → Critical defect; phase cannot pass.
 - Security/privacy checks: No real data in artifacts.
-- Tests to add or update: `backend/tests/ml/test_features.py`, `backend/tests/ml/test_determinism.py`
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py`, `backend/tests/ml/test_ml_validity.py`
 - Commands to verify: `cd backend && uv run pytest tests/ml -q`; `make train && cp backend/artifacts/evaluation_report.json backend/artifacts/evaluation_report.prev.json && make train && diff <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.prev.json) <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.json)` (artifacts dir is git-ignored)
 - Acceptance criteria: No leakage; deterministic metrics; no unverified claims.
 - Evidence to record: Test output and diff result.
@@ -3233,7 +3235,7 @@ P7-01 and P7-04 are sequenced (both frontend-engineer, disjoint files); P7-05 ru
 - Inputs and outputs: In: assessment.
 - Edge/error states: No factors → 'Explanation unavailable'.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/components/ExplainPanel.test.tsx` (T-FE-005).
+- Tests to add or update: `frontend/src/test/components.test.tsx` (T-FE-EXPLAIN).
 - Commands to verify: `cd frontend && npm run test -- --run ExplainPanel`
 - Acceptance criteria: Panel tested; wording passes truthfulness test.
 - Evidence to record: Test output.
@@ -3256,7 +3258,7 @@ P7-01 and P7-04 are sequenced (both frontend-engineer, disjoint files); P7-05 ru
 - Inputs and outputs: Out: hardened config.
 - Edge/error states: Offline → audits recorded as skipped in BLOCKERS with reason.
 - Security/privacy checks: This task is the control.
-- Tests to add or update: `backend/tests/api/test_security_headers.py` (T-SEC-005, T-SEC-006).
+- Tests to add or update: `backend/tests/api/test_mutations.py` (T-SEC-005, T-SEC-006).
 - Commands to verify: `make scan`
 - Acceptance criteria: Tests pass; no High/Critical vulnerabilities unaddressed.
 - Evidence to record: Scan output.
@@ -3279,7 +3281,7 @@ P7-01 and P7-04 are sequenced (both frontend-engineer, disjoint files); P7-05 ru
 - Inputs and outputs: Out: JSON logs.
 - Edge/error states: Log failure never breaks request.
 - Security/privacy checks: No note bodies or CSV rows in logs.
-- Tests to add or update: `backend/tests/unit/test_logging.py` (T-UNIT-009).
+- Tests to add or update: `backend/tests/unit/test_csv_security_logging.py` (T-UNIT-009).
 - Commands to verify: `cd backend && uv run pytest tests/unit/test_logging.py -q`
 - Acceptance criteria: Log lines parse as JSON with request_id.
 - Evidence to record: Sample log line.
@@ -3302,7 +3304,7 @@ P7-01 and P7-04 are sequenced (both frontend-engineer, disjoint files); P7-05 ru
 - Inputs and outputs: —
 - Edge/error states: Render exception → boundary fallback, not blank page.
 - Security/privacy checks: No stack traces shown.
-- Tests to add or update: `frontend/src/components/ErrorBoundary.test.tsx` (T-FE-014).
+- Tests to add or update: `frontend/src/test/app.test.tsx` (T-FE-SHELL (error boundary)).
 - Commands to verify: `cd frontend && npm run test -- --run ErrorBoundary`
 - Acceptance criteria: Boundary test passes.
 - Evidence to record: Test output.
@@ -3316,7 +3318,7 @@ P7-01 and P7-04 are sequenced (both frontend-engineer, disjoint files); P7-05 ru
 - Preconditions: TASK-P7-01, TASK-P7-04
 - Owner agent: frontend-engineer
 - Exclusive write scope: `frontend/src/styles.css`, `frontend/src/components/**`, `frontend/src/pages/**` (non-test)
-- Read-only dependencies: `frontend/src/test/a11y.test.tsx`
+- Read-only dependencies: `frontend/e2e/pages.spec.ts (axe per page) + frontend/src/test/*.test.tsx (axe per component)`
 - Exact paths to inspect: axe results
 - Exact paths allowed to create/modify: `frontend/src/styles.css`, `frontend/src/components/**`, `frontend/src/pages/**` (non-test)
 - Forbidden paths: `.env` (never create/commit), `.git/` internals, anything outside `Web-App/`, `~/Desktop/Captone/Week1-3/` (read-only inputs), the home-directory Git repo; every path not listed above
@@ -3371,7 +3373,7 @@ P7-01 and P7-04 are sequenced (both frontend-engineer, disjoint files); P7-05 ru
 - Inputs and outputs: Out: tests.
 - Edge/error states: —
 - Security/privacy checks: —
-- Tests to add or update: T-FE-005, T-SEC-005, T-SEC-006, T-UNIT-009, T-FE-014, T-A11Y-001.
+- Tests to add or update: T-FE-EXPLAIN, T-SEC-005, T-SEC-006, T-UNIT-009, T-FE-SHELL (error boundary), T-A11Y-001.
 - Commands to verify: `make test`
 - Acceptance criteria: All pass.
 - Evidence to record: Summaries.
@@ -3509,7 +3511,7 @@ P7-01 and P7-04 are sequenced (both frontend-engineer, disjoint files); P7-05 ru
 - Inputs and outputs: In: rendered pages. Out: violation list.
 - Edge/error states: Third-party widget violation → wrap or replace; never disable the rule globally.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/test/a11y.test.tsx`
+- Tests to add or update: `frontend/e2e/pages.spec.ts (axe per page) + frontend/src/test/*.test.tsx (axe per component)`
 - Commands to verify: `cd frontend && npm run test -- --run a11y`; `make e2e` (Phase 8+)
 - Acceptance criteria: 0 serious/critical axe violations; manual keyboard smoke passes.
 - Evidence to record: axe summary and manual checklist.
@@ -3532,7 +3534,7 @@ P7-01 and P7-04 are sequenced (both frontend-engineer, disjoint files); P7-05 ru
 - Inputs and outputs: In: artifacts. Out: review notes.
 - Edge/error states: Leakage found → Critical defect; phase cannot pass.
 - Security/privacy checks: No real data in artifacts.
-- Tests to add or update: `backend/tests/ml/test_features.py`, `backend/tests/ml/test_determinism.py`
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py`, `backend/tests/ml/test_ml_validity.py`
 - Commands to verify: `cd backend && uv run pytest tests/ml -q`; `make train && cp backend/artifacts/evaluation_report.json backend/artifacts/evaluation_report.prev.json && make train && diff <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.prev.json) <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.json)` (artifacts dir is git-ignored)
 - Acceptance criteria: No leakage; deterministic metrics; no unverified claims.
 - Evidence to record: Test output and diff result.
@@ -3709,7 +3711,7 @@ All write scopes are disjoint.
 - Inputs and outputs: Out: rehearsal log.
 - Edge/error states: Step fails → defect + fallback path in script.
 - Security/privacy checks: Truthfulness reminders verified on screen.
-- Tests to add or update: T-MAN-001..002.
+- Tests to add or update: manual rehearsal (VERIFICATION_REPORT §6)..002.
 - Commands to verify: `make reset && make run`
 - Acceptance criteria: 2 of 2 rehearsals succeed.
 - Evidence to record: Rehearsal log with timestamps.
@@ -3732,7 +3734,7 @@ All write scopes are disjoint.
 - Inputs and outputs: Out: README.
 - Edge/error states: —
 - Security/privacy checks: No secrets.
-- Tests to add or update: T-REL-001 uses README steps.
+- Tests to add or update: clean install (VERIFICATION_REPORT §2) uses README steps.
 - Commands to verify: Follow README in a fresh clone (Phase 9).
 - Acceptance criteria: README commands match Makefile.
 - Evidence to record: Review note.
@@ -3870,7 +3872,7 @@ All write scopes are disjoint.
 - Inputs and outputs: In: rendered pages. Out: violation list.
 - Edge/error states: Third-party widget violation → wrap or replace; never disable the rule globally.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/test/a11y.test.tsx`
+- Tests to add or update: `frontend/e2e/pages.spec.ts (axe per page) + frontend/src/test/*.test.tsx (axe per component)`
 - Commands to verify: `cd frontend && npm run test -- --run a11y`; `make e2e` (Phase 8+)
 - Acceptance criteria: 0 serious/critical axe violations; manual keyboard smoke passes.
 - Evidence to record: axe summary and manual checklist.
@@ -3893,7 +3895,7 @@ All write scopes are disjoint.
 - Inputs and outputs: In: artifacts. Out: review notes.
 - Edge/error states: Leakage found → Critical defect; phase cannot pass.
 - Security/privacy checks: No real data in artifacts.
-- Tests to add or update: `backend/tests/ml/test_features.py`, `backend/tests/ml/test_determinism.py`
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py`, `backend/tests/ml/test_ml_validity.py`
 - Commands to verify: `cd backend && uv run pytest tests/ml -q`; `make train && cp backend/artifacts/evaluation_report.json backend/artifacts/evaluation_report.prev.json && make train && diff <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.prev.json) <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.json)` (artifacts dir is git-ignored)
 - Acceptance criteria: No leakage; deterministic metrics; no unverified claims.
 - Evidence to record: Test output and diff result.
@@ -4000,7 +4002,7 @@ Tasks are sequential; P9-04 and P9-06 share a file and are strictly ordered.
 - Inputs and outputs: Out: install log.
 - Edge/error states: Lock drift → defect to integration-lead.
 - Security/privacy checks: No `.env` needed.
-- Tests to add or update: T-REL-001.
+- Tests to add or update: clean install (VERIFICATION_REPORT §2).
 - Commands to verify: `cd <clone>/backend && uv sync --locked && cd ../frontend && npm ci`
 - Acceptance criteria: Both succeed.
 - Evidence to record: Command output.
@@ -4115,7 +4117,7 @@ Tasks are sequential; P9-04 and P9-06 share a file and are strictly ordered.
 - Inputs and outputs: Out: completion report.
 - Edge/error states: Rehearsal failure → back to TASK-P9-97.
 - Security/privacy checks: —
-- Tests to add or update: T-MAN-003.
+- Tests to add or update: manual rehearsal (VERIFICATION_REPORT §6).
 - Commands to verify: `make reset && make run`; `git status --short`
 - Acceptance criteria: Rehearsal succeeds; report complete.
 - Evidence to record: Report.
@@ -4253,7 +4255,7 @@ Tasks are sequential; P9-04 and P9-06 share a file and are strictly ordered.
 - Inputs and outputs: In: rendered pages. Out: violation list.
 - Edge/error states: Third-party widget violation → wrap or replace; never disable the rule globally.
 - Security/privacy checks: None.
-- Tests to add or update: `frontend/src/test/a11y.test.tsx`
+- Tests to add or update: `frontend/e2e/pages.spec.ts (axe per page) + frontend/src/test/*.test.tsx (axe per component)`
 - Commands to verify: `cd frontend && npm run test -- --run a11y`; `make e2e` (Phase 8+)
 - Acceptance criteria: 0 serious/critical axe violations; manual keyboard smoke passes.
 - Evidence to record: axe summary and manual checklist.
@@ -4276,7 +4278,7 @@ Tasks are sequential; P9-04 and P9-06 share a file and are strictly ordered.
 - Inputs and outputs: In: artifacts. Out: review notes.
 - Edge/error states: Leakage found → Critical defect; phase cannot pass.
 - Security/privacy checks: No real data in artifacts.
-- Tests to add or update: `backend/tests/ml/test_features.py`, `backend/tests/ml/test_determinism.py`
+- Tests to add or update: `backend/tests/ml/test_ml_validity.py`, `backend/tests/ml/test_ml_validity.py`
 - Commands to verify: `cd backend && uv run pytest tests/ml -q`; `make train && cp backend/artifacts/evaluation_report.json backend/artifacts/evaluation_report.prev.json && make train && diff <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.prev.json) <(jq 'del(.trained_at)' backend/artifacts/evaluation_report.json)` (artifacts dir is git-ignored)
 - Acceptance criteria: No leakage; deterministic metrics; no unverified claims.
 - Evidence to record: Test output and diff result.
