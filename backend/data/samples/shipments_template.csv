@@ -1,0 +1,2 @@
+shipment_id,supplier_id,origin_region,destination,product_category,transport_mode,order_date,expected_date,actual_date,status,quantity,is_cold_chain,data_label
+IMP-EXAMPLE-1,SUP-001,US-W,Our Company — Seattle DC (synthetic),packaging,road,2026-09-10,2026-09-18,,in_transit,400,false,synthetic

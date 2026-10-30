@@ -1,0 +1,61 @@
+[project]
+name = "scrisk-backend"
+version = "0.1.0"
+description = "AI Supply Chain Risk Prediction — capstone demo backend (synthetic data, decision support only)"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "fastapi>=0.159",
+  "uvicorn>=0.54",
+  "sqlalchemy>=2.1",
+  "alembic>=1.20",
+  "pydantic>=2.14",
+  "pydantic-settings>=2.10",
+  "python-multipart>=0.0.20",
+  "httpx>=0.28",
+  "numpy>=2.5",
+  "pandas>=3.0",
+  "scikit-learn>=1.9",
+  "joblib>=1.5",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.1",
+  "pytest-cov>=7.0",
+  "ruff>=0.17",
+  "mypy>=2.4",
+  "pandas-stubs",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "N", "C4", "PT"]
+ignore = ["S101", "B008", "RUF001", "RUF002", "RUF003", "N803", "N806"]  # N80x: ML convention (X, Xtr)
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "PT011", "PT018", "N812", "E501"]  # readable compound asserts in tests
+"scripts/**" = ["T201"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true
+exclude = ["migrations/", "tests/"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "joblib.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error::DeprecationWarning:app.*"]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/seed/__main__.py"]
