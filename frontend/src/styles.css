@@ -146,7 +146,6 @@ thead th { background: #eef1f5; font-weight: 600; }
 .btn-danger { border-color: var(--danger); color: var(--danger); }
 .btn-ghost { border-color: transparent; }
 .btn-small { padding: 0.2rem 0.6rem; font-size: 0.85rem; }
-.link-btn { background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; font: inherit; }
 .button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
@@ -244,29 +243,6 @@ legend { font-weight: 600; padding: 0 0.3rem; }
 .swatch.forecast-band { background: rgba(179, 18, 59, 0.25); }
 .swatch.ref-band { background: rgba(46, 125, 50, 0.3); }
 .swatch.marker { border: 2px solid var(--critical); border-radius: 50%; width: 12px; height: 12px; }
-
-.network-scroll { overflow-x: auto; }
-.network-svg { width: 100%; min-width: 640px; height: auto; display: block; }
-/* ≥3:1 against the white card (WCAG 1.4.11 non-text contrast). */
-.edge { stroke: #77818f; }
-.edge-hot { stroke: var(--primary); }
-.node { cursor: pointer; }
-.node:focus { outline: none; }
-/* Selected = solid dark ring; keyboard focus = larger dashed blue ring. Either can show alone. */
-.select-ring, .focus-ring { fill: none; stroke: none; }
-.node-selected .select-ring { stroke: var(--text); stroke-width: 2.5; }
-.node:focus-visible .focus-ring { stroke: var(--focus); stroke-width: 2.5; stroke-dasharray: 5 3; }
-.node-shape { stroke: #fff; stroke-width: 1.5; fill: #8a94a3; }
-.node-shape.hollow { fill: #fff; stroke-width: 2.5; }
-.node-shape.band-low { fill: var(--low); }
-.node-shape.band-low.hollow { fill: #fff; stroke: var(--low); }
-.node-shape.band-medium { fill: var(--medium); }
-.node-shape.band-medium.hollow { fill: #fff; stroke: var(--medium); }
-.node-shape.band-high { fill: var(--high); }
-.node-shape.band-critical { fill: var(--critical); }
-.node-company { fill: var(--primary); }
-.node-label { font-size: 11px; fill: var(--text); pointer-events: none; }
-.node-company + .node-label { fill: #fff; font-weight: 600; }
 
 .import-result { margin-top: 1rem; }
 .note-form { margin-top: 0.75rem; }

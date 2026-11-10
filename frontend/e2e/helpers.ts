@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 /** Every top-level route in the app (detail routes are looked up from the API per test). */
-export const STATIC_ROUTES = ['/', '/suppliers', '/shipments', '/alerts', '/network', '/model', '/data', '/audit', '/about']
+export const STATIC_ROUTES = ['/', '/suppliers', '/shipments', '/alerts', '/model', '/data', '/audit', '/about']
 
 export async function setPersona(page: Page, persona: string): Promise<void> {
   await page.getByLabel('Acting as').selectOption(persona)

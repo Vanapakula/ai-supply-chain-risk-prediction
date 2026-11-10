@@ -168,3 +168,15 @@ Point-in-time features reproduce exactly from a "world as known on the order dat
 - Walked every route in the built-in browser: `/` (KPIs, band charts with data tables, 12-week observed trend, top-5, recent alerts), `/suppliers?band=critical` (filter → Northwind only), `/suppliers/SUP-007` (critical 77.7, probability 83 % with caveat, components as 0–1 scores, factors in percentage points, evidence, trend, anomalies, events, upstream, alerts), `/shipments?status=in_transit&band=critical` (overdue flags), `/shipments/SHP-03331` (medium 54.4, temperature chart), `/alerts` (tabs/filters), `/network` (keyboard instructions, tiered graph, list alternative), `/model` (numbers below), `/data` (signal status, dataset card "Synthetic seed (seed 42)", samples, persona-gated import/reset), `/audit` (filters, newest first), `/about` (provenance from `meta.dataset`), `/alerts/abc` (not-found page), `/no-such-page` (404). Browser console: no errors.
 - **Model after the label-knowable fix (D-15)** — synthetic seed 42, test slice 672 rows, base rate 0.3155: champion (calibrated logistic regression) PR-AUC 0.4486, ROC-AUC 0.6331, Brier 0.209, recall 0.7783, precision 0.3511; Random Forest PR-AUC 0.4542; supplier-history baseline 0.3694; dummy 0.3155. These supersede the §4 table (model `v20260930-62abc021` replaces `v20260930-557cfccd`); the selection rule is unchanged.
 - The app was left running at http://localhost:8000 for the owner.
+
+## 13. Network page removal (2026-11-10)
+Owner request: hide the `/network` page. Removed the route, the nav link, `pages/Network.tsx`, its CSS and the `api.network` client entry; the network score stays in the composite index, the upstream/downstream lists stay on the supplier page, and `GET /api/network` is unchanged (still covered by T-API-014). Docs updated: PRD FR-012, SDD routes, TSD UI table, traceability, demo script step 4, test strategy, DECISIONS.
+
+| Gate | Evidence |
+|---|---|
+| Frontend typecheck / lint | `tsc` and `eslint .` exit 0 |
+| Frontend unit tests | `Test Files 6 passed (6)`, `Tests 74 passed (74)` (was 76; the two Network keyboard tests were removed with the page) |
+| Build | `✓ built in 473ms`; JS 124.0 KB gzip (was 126.5), CSS 3.55 KB gzip |
+| E2E (Playwright, Chromium, fresh reset on :8765) | run 1: 19 failed at browser launch (Chromium cache empty after restart) → `playwright install chromium`; run 2: 18 passed, 1 intermittent (shipments cold-chain read, D-21); run 3: 18 passed, 1 intermittent (suppliers sort, D-21); run 4: **19 passed (20.5s)**. Suite now 19 tests (was 20; the Network keyboard test was removed with the page). Served bundle contains no `/network` route or nav label; `Upstream network (heuristic)` component label still present. |
+| Backend | not changed, not rerun (last recorded: 159 passed) |
+| Scans | not rerun (no dependency changes) |

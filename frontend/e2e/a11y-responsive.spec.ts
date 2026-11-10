@@ -75,7 +75,7 @@ test('deep links survive a hard reload with their filters', async ({ page, reque
 })
 
 test('keyboard: the skip link is the first Tab stop and moves focus to main', async ({ page }) => {
-  await page.goto('/network')
+  await page.goto('/suppliers')
   await waitForContent(page)
   await page.keyboard.press('Tab')
   const skip = page.getByRole('link', { name: 'Skip to main content' })
@@ -83,5 +83,5 @@ test('keyboard: the skip link is the first Tab stop and moves focus to main', as
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/#main$/)
   await page.keyboard.press('Tab')
-  await expect(page.locator('g.node:focus')).toHaveCount(1)
+  await expect(page.locator('main :focus')).toHaveCount(1)
 })

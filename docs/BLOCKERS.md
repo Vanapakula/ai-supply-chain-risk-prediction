@@ -70,3 +70,7 @@ Defects found by three read-only reviews and fixed in the same session (all have
 - D-19 (Low): `/health` and `/ready` required a valid persona header; now exempt. `X-Demo-User: viewer` accepted.
 - D-20 (Dead code): unused constants, handlers, fields and duplicated helpers removed (backend); frontend dead exports/types removed by the frontend pass.
 - Frontend defects (H1 focus loss on sort/paging, H2 false "Saved" after persona switch, H3 off-canvas axis labels, M1–M8, L1–L13) — see the frontend section of `docs/VERIFICATION_REPORT.md` once the frontend pass is verified.
+
+## Network page removal (2026-11-10)
+- D-21 (Watch, intermittent): in three full `make e2e` runs on 2026-11-10, two untouched tests each failed once and passed in isolation (shipments cold-chain filter read an empty table before the filtered rows rendered: 0/4 failures alone; suppliers keyboard sort left the table in its default order after the URL changed to `sort=name&order=asc`: 0/5 failures alone). The shipments assertion now waits for the first row (`browse.spec.ts`). The suppliers sort race (URL updated, table data not refreshed) is **open** and predates this change; it is a candidate `useApi`/query-param ordering issue to investigate before any further frontend work. Not caused by the Network page removal.
+- Environment: Playwright's Chromium cache was empty after the Mac restart; `npx playwright install chromium` restored `chromium_headless_shell-1248` (99 MiB) before the suite could run.

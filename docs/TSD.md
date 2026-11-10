@@ -228,7 +228,6 @@ Indexes: `ix_shipments_supplier_id`, `ix_shipments_status`, `ix_shipments_order_
 | `/shipments/:id` | Shipment detail | `/shipments/{id}` | `TemperatureChart` (2–8 °C band), `ExplainPanel` |
 | `/alerts` | Alert queue | `/alerts` | status tabs, `AlertTable` |
 | `/alerts/:id` | Alert review | `/alerts/{id}`, PATCH, POST notes | `ReviewForm` (action radio group, status select, owner select, note textarea), `NoteList`, `AuditTimeline`, `ExplainPanel` |
-| `/network` | Supplier network | `/network` | `NetworkGraph` (SVG, tiered columns, focusable nodes), `NodeDetails`, text list alternative |
 | `/model` | Model evaluation | `/model/evaluation` | `MetricsTable`, `ConfusionMatrix`, `CalibrationTable`, `LimitationsList` |
 | `/data` | Data & signals | `/signals/*`, `/imports/*`, `/admin/*` | `CsvUploadForm`, `ImportResultTable`, `SignalStatusCard`, `ResetCard` |
 | `/audit` | Audit log | `/audit` | `AuditTable` with filters |

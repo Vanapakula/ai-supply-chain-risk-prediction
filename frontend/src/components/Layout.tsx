@@ -13,7 +13,6 @@ const NAV = [
   { to: '/suppliers', label: 'Suppliers' },
   { to: '/shipments', label: 'Shipments' },
   { to: '/alerts', label: 'Alerts' },
-  { to: '/network', label: 'Network' },
   { to: '/model', label: 'Model' },
   { to: '/data', label: 'Data & signals' },
   { to: '/audit', label: 'Audit' },

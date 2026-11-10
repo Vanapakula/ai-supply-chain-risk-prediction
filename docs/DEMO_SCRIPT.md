@@ -56,9 +56,9 @@ Open **http://localhost:8000**.
   1. **Trend panel:** observed weekly lead time vs expected, plus the 4-week forecast with its interval.
   2. **Anomalies panel:** the cold-chain temperature anomaly (value outside 2–8 °C, or a high robust z-score). Click through to the shipment to show the temperature chart with the 2–8 °C band.
   3. **External events panel:** the port-congestion event in the supplier's region, marked **fixture**.
-  4. **Network:** open the **Network** page or panel and select SUP-007; show the upstream suppliers and the network score. The evidence list names the upstream supplier with the highest own risk (read the name and value from the screen; in the seeded data it is a tier-2 supplier at roughly 60% own risk, while the heavily weighted Harbor Polymer Works sits in the low band).
+  4. **Upstream suppliers panel:** on the same supplier page, show the upstream suppliers with their bands, and the "Upstream network (heuristic)" component in the explanation. The evidence list names the upstream supplier with the highest own risk (read the name and value from the screen; in the seeded data it is a tier-2 supplier at roughly 60% own risk, while the heavily weighted Harbor Polymer Works sits in the low band). The dedicated Network page was removed on 2026-11-10 (DECISIONS).
 - **Say:** "Four kinds of evidence point the same way: lead times are drifting above expected, a refrigerated shipment had a temperature excursion, there's a port-congestion event in the region — that's a stored fixture, not a live feed — and one of its upstream tier-2 suppliers is itself high risk. The network score is a **graph propagation heuristic, not a graph neural network**; a GNN is future work."
-- **Expect:** Each panel has data. The forecast shows an interval band. The event is labelled fixture/synthetic. The network node shows band text.
+- **Expect:** Each panel has data. The forecast shows an interval band. The event is labelled fixture/synthetic. The upstream list shows band text.
 - **Fallback:** Use the "View as table" alternatives if a chart doesn't render.
 
 ## Step 5 — Score, band, horizon, model version, top factors (≈ 1.5 min) · Persona: planner

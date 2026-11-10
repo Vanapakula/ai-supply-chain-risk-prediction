@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setApiPersona } from '../api/client'
-import type { AlertDetail, NetworkGraph } from '../api/types'
+import type { AlertDetail } from '../api/types'
 import { alertDetail, meta, mockFetch, renderApp, seriousViolations } from './utils'
 
 beforeEach(() => {
@@ -227,86 +227,6 @@ describe('DataPage admin controls', () => {
     expect(screen.queryByRole('button', { name: 'Simulate external outage' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Reset demo data' })).toBeNull()
     expect(screen.getByText('Only the Demo admin persona can reset data or simulate outages.')).toBeInTheDocument()
-  })
-})
-
-describe('Network graph keyboard (M5)', () => {
-  const node = (id: string, tier: number, risk: number | null, band: NetworkGraph['nodes'][number]['band']) => ({
-    id,
-    label: id === 'OUR-CO' ? 'Our Company (synthetic)' : `Name ${id}`,
-    tier,
-    band,
-    risk_index: risk,
-    network_score: risk === null ? null : risk / 100,
-    region: 'CN-E',
-    is_synthetic: true,
-  })
-  const graph: NetworkGraph = {
-    method: 'propagation',
-    decay: 0.6,
-    nodes: [
-      node('OUR-CO', 0, null, null),
-      node('SUP-001', 1, 50, 'medium'),
-      node('SUP-007', 1, 77, 'critical'),
-      node('SUP-021', 2, 61, 'high'),
-      node('SUP-030', 3, 20, 'low'),
-    ],
-    edges: [
-      { source: 'SUP-007', target: 'OUR-CO', weight: 1, relation_type: 'supplies' },
-      { source: 'SUP-001', target: 'OUR-CO', weight: 1, relation_type: 'supplies' },
-      { source: 'SUP-021', target: 'SUP-007', weight: 0.6, relation_type: 'supplies' },
-      { source: 'SUP-030', target: 'SUP-021', weight: 0.4, relation_type: 'supplies' },
-    ],
-  }
-
-  it('has one Tab stop, moves with arrow keys and selects with Enter/Space', async () => {
-    mockFetch({ '/api/meta': meta, '/api/network': graph })
-    renderApp('/network')
-    const panel = await screen.findByRole('region', { name: 'Selected supplier' })
-    // Default selection is the highest-risk supplier, not a hard-coded id (L9).
-    expect(within(panel).getByRole('link', { name: 'Name SUP-007' })).toBeInTheDocument()
-    expect(panel).toHaveTextContent('Network score: 0.77 (score 0–1, not a probability)')
-    expect(screen.getByText(/decay 0.6/)).toBeInTheDocument()
-
-    const nodes = screen.getAllByRole('button', { name: /tier|Our Company/ }).filter((el) => el.tagName.toLowerCase() === 'g')
-    expect(nodes.filter((n) => n.getAttribute('tabindex') === '0')).toHaveLength(1)
-    const start = screen.getByRole('button', { name: /^SUP-007 — / })
-    expect(start).toHaveAttribute('tabindex', '0')
-    expect(start).toHaveAttribute('aria-pressed', 'true')
-
-    start.focus()
-    await userEvent.keyboard('{ArrowDown}')
-    const sup001 = screen.getByRole('button', { name: /^SUP-001 — / })
-    expect(sup001).toHaveFocus()
-    expect(sup001).toHaveAttribute('tabindex', '0')
-    expect(start).toHaveAttribute('tabindex', '-1')
-    await userEvent.keyboard('{ArrowLeft}')
-    expect(screen.getByRole('button', { name: /^SUP-021 — / })).toHaveFocus()
-    await userEvent.keyboard('{ArrowLeft}')
-    const sup030 = screen.getByRole('button', { name: /^SUP-030 — / })
-    expect(sup030).toHaveFocus()
-    await userEvent.keyboard('{Enter}')
-    expect(sup030).toHaveAttribute('aria-pressed', 'true')
-    expect(within(panel).getByRole('link', { name: 'Name SUP-030' })).toBeInTheDocument()
-    expect(within(panel).getByText('Downstream (it supplies)').nextElementSibling).toHaveTextContent('Name SUP-021')
-    await userEvent.keyboard('{End}')
-    const company = screen.getByRole('button', { name: /^Our Company — / })
-    expect(company).toHaveFocus()
-    await userEvent.keyboard(' ')
-    expect(panel).toHaveTextContent('Our Company (synthetic) — receives shipments from all tier-1 suppliers.')
-    await userEvent.keyboard('{Home}')
-    expect(sup030).toHaveFocus()
-  })
-
-  it('labels nodes without "undefined" and lists suppliers with scores and tags', async () => {
-    const g = { ...graph, nodes: graph.nodes.map((n) => (n.id === 'SUP-001' ? { ...n, risk_index: null } : n)) }
-    mockFetch({ '/api/meta': meta, '/api/network': g })
-    renderApp('/network')
-    const sup001 = await screen.findByRole('button', { name: /^SUP-001 — / })
-    expect(sup001.getAttribute('aria-label')).toBe('SUP-001 — Name SUP-001, tier 1, medium risk, synthetic')
-    const list = screen.getByRole('list', { name: 'Suppliers in the network' })
-    expect(list).toHaveTextContent('network score 0.61 (score 0–1)')
-    expect(within(list).getAllByText('synthetic')).toHaveLength(4)
   })
 })
 

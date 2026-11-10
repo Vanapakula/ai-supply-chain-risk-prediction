@@ -173,6 +173,7 @@ test('shipments: status, band and cold-chain filters, search, then a cold-chain 
   await page.getByLabel('Cold chain').selectOption('true')
   await expect(page).toHaveURL(/cold_chain=true/)
   await waitForContent(page)
+  await expect(table.locator('tbody tr').first()).toBeVisible() // filtered rows have rendered
   const cold = await table.locator('tbody tr td:nth-child(7)').allTextContents()
   expect(cold.length).toBeGreaterThan(0)
   expect(new Set(cold)).toEqual(new Set(['Yes']))
@@ -229,47 +230,6 @@ test('alerts: status tabs and band filter', async ({ page, request }) => {
   await page.getByLabel('Entity').selectOption('supplier')
   await waitForContent(page)
   await expect(page.getByRole('link', { name: 'Northwind Components: critical supplier delay risk' })).toBeVisible()
-})
-
-test('network: keyboard roving across nodes, details panel and list alternative', async ({ page, request }) => {
-  const graph = await getJson<{ nodes: { id: string; label: string; tier: number; risk_index: number | null }[] }>(request, '/api/network')
-  const tier1 = graph.nodes
-    .filter((n) => n.tier === 1)
-    .sort((a, b) => (b.risk_index ?? 0) - (a.risk_index ?? 0) || a.id.localeCompare(b.id))
-  await page.goto('/network')
-  await waitForContent(page)
-  await expect(page.getByText(/decay 0\.\d/)).toBeVisible()
-  const panel = page.getByRole('region', { name: 'Selected supplier' })
-  await expect(panel.getByRole('link', { name: tier1[0].label })).toBeVisible()
-
-  // One Tab stop in the graph: it lands on the selected (highest-risk) node.
-  await expect(page.locator('g.node[tabindex="0"]')).toHaveCount(1)
-  await page.locator('main').focus()
-  await page.keyboard.press('Tab')
-  const first = page.getByRole('button', { name: new RegExp(`^${tier1[0].id} — `) })
-  await expect(first).toBeFocused()
-  await expect(first).toHaveAttribute('aria-pressed', 'true')
-  await page.keyboard.press('ArrowDown')
-  const second = page.getByRole('button', { name: new RegExp(`^${tier1[1].id} — `) })
-  await expect(second).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(second).toHaveAttribute('aria-pressed', 'true')
-  await expect(panel.getByRole('link', { name: tier1[1].label })).toBeVisible()
-  await page.keyboard.press('ArrowLeft')
-  await expect(page.locator('g.node:focus')).toHaveAttribute('aria-label', /tier 2/)
-  await page.keyboard.press('Space')
-  await expect(panel.getByRole('heading', { level: 3 })).toBeVisible()
-  await expect(panel).toContainText('Network score:')
-  await expect(panel).toContainText('Downstream (it supplies)')
-  // Tab leaves the graph instead of walking through all nodes.
-  await page.keyboard.press('Tab')
-  await expect(page.locator('g.node:focus')).toHaveCount(0)
-
-  await page.getByText('View network as a list').click()
-  const list = page.getByRole('list', { name: 'Suppliers in the network' })
-  await expect(list.getByRole('listitem')).toHaveCount(graph.nodes.filter((n) => n.tier > 0).length)
-  await expect(list).toContainText('Harbor Polymer Works')
-  await expect(list.getByText(/network score \d\.\d\d \(score 0–1\)/).first()).toBeVisible()
 })
 
 test('model page shows exactly the numbers in /api/model/evaluation', async ({ page, request }) => {

@@ -173,12 +173,11 @@ No existing stack is being replaced (repo was empty), so no replacement ADR is r
 |---|---|---|---|
 | `/` | `Dashboard` | `GET /api/dashboard/summary` | FR-001 |
 | `/suppliers` | `Suppliers` | `GET /api/suppliers` | FR-002 |
-| `/suppliers/:id` | `SupplierDetail` | `GET /api/suppliers/{supplier_id}`, `/trend`, `/api/anomalies?supplier_id=` | FR-003, FR-009, FR-010, FR-013 |
+| `/suppliers/:id` | `SupplierDetail` | `GET /api/suppliers/{supplier_id}`, `/trend`, `/api/anomalies?supplier_id=` | FR-003, FR-009, FR-010, FR-012 (upstream/downstream lists), FR-013 |
 | `/shipments` | `Shipments` | `GET /api/shipments` | FR-004 |
 | `/shipments/:id` | `ShipmentDetail` | `GET /api/shipments/{shipment_id}` | FR-005, FR-010, FR-013 |
 | `/alerts` | `Alerts` | `GET /api/alerts` | FR-014, FR-015 |
 | `/alerts/:id` | `AlertDetail` | `GET/PATCH /api/alerts/{alert_id}`, `POST .../notes` | FR-015, FR-016 |
-| `/network` | `Network` | `GET /api/network` | FR-012 |
 | `/model` | `ModelEvaluation` | `GET /api/model/current`, `/api/model/evaluation` | FR-007, FR-008 |
 | `/data` | `DataImport` | `POST /api/imports/shipments`, `GET /api/imports/...`, `/api/signals/*`, `/api/admin/*` | FR-011, FR-017, FR-018, FR-019 |
 | `/audit` | `AuditLog` | `GET /api/audit` | FR-016, FR-024 |

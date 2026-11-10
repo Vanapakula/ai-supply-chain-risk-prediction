@@ -10,7 +10,6 @@ import { AuditLog } from './pages/AuditLog'
 import { Dashboard } from './pages/Dashboard'
 import { DataPage } from './pages/DataPage'
 import { ModelEvaluation } from './pages/ModelEvaluation'
-import { Network } from './pages/Network'
 import { ShipmentDetailPage } from './pages/ShipmentDetail'
 import { Shipments } from './pages/Shipments'
 import { SupplierDetailPage } from './pages/SupplierDetail'
@@ -38,7 +37,6 @@ const pages: RouteObject[] = [
   { path: 'shipments/:id', element: <ShipmentDetailPage /> },
   { path: 'alerts', element: <Alerts /> },
   { path: 'alerts/:id', element: <AlertDetailPage /> },
-  { path: 'network', element: <Network /> },
   { path: 'model', element: <ModelEvaluation /> },
   { path: 'data', element: <DataPage /> },
   { path: 'audit', element: <AuditLog /> },
