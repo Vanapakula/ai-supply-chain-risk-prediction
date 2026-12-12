@@ -1,0 +1,6 @@
+shipment_id,supplier_id,origin_region,destination,product_category,transport_mode,order_date,expected_date,actual_date,status,quantity,is_cold_chain,data_label
+IMP-V-0001,SUP-007,CN-E,Our Company — Seattle DC (synthetic),temperature_controlled_materials,sea,2026-09-20,2026-10-22,,in_transit,1200,true,synthetic
+IMP-V-0002,SUP-007,CN-E,Our Company — Dallas DC (synthetic),temperature_controlled_materials,air,2026-09-24,2026-10-01,,in_transit,300,true,synthetic
+IMP-V-0003,SUP-002,MX-N,Our Company — Columbus Plant (synthetic),raw_materials,road,2026-09-01,2026-09-09,2026-09-10,delivered,900,no,synthetic
+IMP-V-0004,SUP-005,DE-N,Our Company — Seattle DC (synthetic),mechanical_parts,rail,2026-09-15,2026-10-05,,in_transit,650,0,synthetic
+IMP-V-0005,SUP-010,US-G,Our Company — Dallas DC (synthetic),chemicals,road,2026-09-12,2026-09-19,2026-09-26,delivered,220,false,synthetic

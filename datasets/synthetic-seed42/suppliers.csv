@@ -1,0 +1,41 @@
+id,name,tier,country,region,category,criticality,baseline_lead_time_days
+SUP-001,Amberline Chemicals,1,China,CN-E,chemicals,medium,30
+SUP-002,Beacon Chemicals,1,Mexico,MX-N,chemicals,high,8
+SUP-003,Cobalt Packaging Co.,1,Mexico,MX-N,packaging,high,8
+SUP-004,Deltaport Components,1,India,IN-W,electronic_components,low,30
+SUP-005,Emberly Chemicals,1,Germany,DE-N,chemicals,medium,30
+SUP-006,Falconridge Mechanical,1,United States,US-W,mechanical_parts,medium,8
+SUP-007,Northwind Components,1,China,CN-E,temperature_controlled_materials,high,30
+SUP-008,Glacierpoint Packaging Co.,1,Vietnam,VN-N,packaging,high,30
+SUP-009,Horizonte Mechanical,1,United States,US-G,mechanical_parts,medium,8
+SUP-010,Indigo Bay Chemicals,1,Mexico,MX-N,chemicals,medium,8
+SUP-011,Juniper Cold-Chain Materials,1,Vietnam,VN-N,temperature_controlled_materials,low,30
+SUP-012,Keystone Chemicals,1,United States,US-G,chemicals,low,8
+SUP-013,Lattice Packaging Co.,1,Vietnam,VN-N,packaging,high,30
+SUP-014,Meridian Chemicals,1,China,CN-S,chemicals,high,30
+SUP-015,Nimbus Components,2,United States,US-G,electronic_components,medium,8
+SUP-016,Onyx Components,2,India,IN-W,electronic_components,low,30
+SUP-017,Polaris Raw Materials,2,Mexico,MX-N,raw_materials,high,8
+SUP-018,Quillfield Cold-Chain Materials,2,United States,US-G,temperature_controlled_materials,high,8
+SUP-019,Riverbend Packaging Co.,2,United States,US-W,packaging,high,8
+SUP-020,Sable Chemicals,2,China,CN-E,chemicals,low,30
+SUP-021,Harbor Polymer Works,2,China,CN-S,chemicals,medium,30
+SUP-022,Tidewater Components,2,China,CN-E,electronic_components,medium,30
+SUP-023,Upland Chemicals,2,United States,US-W,chemicals,high,8
+SUP-024,Vantage Mechanical,2,Mexico,MX-N,mechanical_parts,low,8
+SUP-025,Willowmere Components,2,Vietnam,VN-N,electronic_components,high,30
+SUP-026,Zephyr Raw Materials,2,China,CN-E,raw_materials,low,30
+SUP-027,Cedarcrest Mechanical,2,Germany,DE-N,mechanical_parts,low,30
+SUP-028,Ironleaf Components,2,Mexico,MX-N,electronic_components,high,8
+SUP-029,Silverline Packaging Co.,2,China,CN-S,packaging,low,30
+SUP-030,Redwood Cold-Chain Materials,2,Mexico,MX-N,temperature_controlled_materials,medium,8
+SUP-031,Granite Peak Components,3,Germany,DE-N,electronic_components,high,30
+SUP-032,Lumen Mechanical,3,China,CN-S,mechanical_parts,high,30
+SUP-033,Orchid Packaging Co.,3,Mexico,MX-N,packaging,high,8
+SUP-034,Pioneer Packaging Co.,3,Germany,DE-N,packaging,medium,30
+SUP-035,Quartzite Mechanical,3,Germany,DE-N,mechanical_parts,medium,30
+SUP-036,Rookwood Chemicals,3,China,CN-E,chemicals,high,30
+SUP-037,Sterling Chemicals,3,China,CN-S,chemicals,high,30
+SUP-038,Topaz Chemicals,3,United States,US-G,chemicals,low,8
+SUP-039,Bluefin Cold-Chain Materials,3,Germany,DE-N,temperature_controlled_materials,medium,30
+SUP-040,Summitview Chemicals,3,India,IN-W,chemicals,low,30

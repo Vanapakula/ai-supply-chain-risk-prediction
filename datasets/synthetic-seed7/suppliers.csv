@@ -1,0 +1,41 @@
+id,name,tier,country,region,category,criticality,baseline_lead_time_days
+SUP-001,Amberline Mechanical,1,United States,US-G,mechanical_parts,high,8
+SUP-002,Beacon Raw Materials,1,Mexico,MX-N,raw_materials,medium,8
+SUP-003,Cobalt Packaging Co.,1,Vietnam,VN-N,packaging,low,30
+SUP-004,Deltaport Components,1,Mexico,MX-N,electronic_components,low,8
+SUP-005,Emberly Raw Materials,1,Germany,DE-N,raw_materials,low,30
+SUP-006,Falconridge Cold-Chain Materials,1,India,IN-W,temperature_controlled_materials,medium,30
+SUP-007,Northwind Components,1,China,CN-E,temperature_controlled_materials,high,30
+SUP-008,Glacierpoint Packaging Co.,1,Mexico,MX-N,packaging,medium,8
+SUP-009,Horizonte Components,1,Vietnam,VN-N,electronic_components,high,30
+SUP-010,Indigo Bay Raw Materials,1,China,CN-S,raw_materials,medium,30
+SUP-011,Juniper Mechanical,1,United States,US-G,mechanical_parts,high,8
+SUP-012,Keystone Raw Materials,1,Mexico,MX-N,raw_materials,high,8
+SUP-013,Lattice Packaging Co.,1,United States,US-G,packaging,medium,8
+SUP-014,Meridian Chemicals,1,United States,US-G,chemicals,medium,8
+SUP-015,Nimbus Raw Materials,2,Mexico,MX-N,raw_materials,low,8
+SUP-016,Onyx Cold-Chain Materials,2,Germany,DE-N,temperature_controlled_materials,medium,30
+SUP-017,Polaris Cold-Chain Materials,2,India,IN-W,temperature_controlled_materials,high,30
+SUP-018,Quillfield Cold-Chain Materials,2,Mexico,MX-N,temperature_controlled_materials,high,8
+SUP-019,Riverbend Components,2,United States,US-W,electronic_components,medium,8
+SUP-020,Sable Raw Materials,2,Mexico,MX-N,raw_materials,medium,8
+SUP-021,Harbor Polymer Works,2,China,CN-S,chemicals,medium,30
+SUP-022,Tidewater Packaging Co.,2,United States,US-W,packaging,low,8
+SUP-023,Upland Chemicals,2,China,CN-S,chemicals,low,30
+SUP-024,Vantage Raw Materials,2,India,IN-W,raw_materials,low,30
+SUP-025,Willowmere Mechanical,2,Germany,DE-N,mechanical_parts,low,30
+SUP-026,Zephyr Components,2,China,CN-E,electronic_components,medium,30
+SUP-027,Cedarcrest Cold-Chain Materials,2,Mexico,MX-N,temperature_controlled_materials,low,8
+SUP-028,Ironleaf Components,2,China,CN-S,electronic_components,medium,30
+SUP-029,Silverline Raw Materials,2,Mexico,MX-N,raw_materials,medium,8
+SUP-030,Redwood Components,2,United States,US-W,electronic_components,low,8
+SUP-031,Granite Peak Raw Materials,3,United States,US-W,raw_materials,medium,8
+SUP-032,Lumen Raw Materials,3,United States,US-G,raw_materials,high,8
+SUP-033,Orchid Cold-Chain Materials,3,China,CN-E,temperature_controlled_materials,high,30
+SUP-034,Pioneer Raw Materials,3,United States,US-G,raw_materials,high,8
+SUP-035,Quartzite Raw Materials,3,India,IN-W,raw_materials,medium,30
+SUP-036,Rookwood Components,3,United States,US-G,electronic_components,medium,8
+SUP-037,Sterling Raw Materials,3,Germany,DE-N,raw_materials,low,30
+SUP-038,Topaz Raw Materials,3,India,IN-W,raw_materials,medium,30
+SUP-039,Bluefin Components,3,United States,US-W,electronic_components,medium,8
+SUP-040,Summitview Components,3,Mexico,MX-N,electronic_components,low,8

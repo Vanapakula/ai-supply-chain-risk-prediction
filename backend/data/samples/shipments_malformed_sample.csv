@@ -1,0 +1,8 @@
+shipment_id,supplier_id,origin_region,destination,product_category,transport_mode,order_date,expected_date,actual_date,status,quantity,is_cold_chain,data_label
+IMP-M-0001,SUP-999,CN-E,Our Company — Seattle DC (synthetic),packaging,sea,2026-09-01,2026-10-01,,in_transit,100,false,synthetic
+IMP-M-0002,SUP-003,XX-Z,Our Company — Seattle DC (synthetic),packaging,boat,2026-09-01,2026-10-01,,in_transit,100,false,synthetic
+IMP-M-0003,SUP-003,CN-S,Our Company — Seattle DC (synthetic),packaging,sea,2026-09-20,2026-09-10,,in_transit,100,false,synthetic
+IMP-M-0004,SUP-003,CN-S,Our Company — Seattle DC (synthetic),packaging,sea,2026/09/01,2026-10-01,,in_transit,-5,maybe,synthetic
+=1+2,SUP-003,CN-S,Our Company — Seattle DC (synthetic),packaging,sea,2026-09-01,2026-10-01,,delivered,100,false,synthetic
+IMP-M-0001,SUP-003,CN-S,Our Company — Seattle DC (synthetic),packaging,sea,2026-09-01,2026-10-01,,in_transit,100,false,synthetic
+IMP-M-0007,SUP-004,US-W,Our Company — Seattle DC (synthetic),electronic_components,road,2026-09-25,2026-09-29,,in_transit,250,true,synthetic
